@@ -19,10 +19,16 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          "vue-vendor": ["vue", "vue-router", "pinia"],
-          "ui-vendor": ["@heroicons/vue", "vue-toastification"],
-          "util-vendor": ["axios", "@vueuse/core"],
+        manualChunks(id) {
+          if (id.includes("node_modules/vue") || id.includes("pinia")) {
+            return "vue-vendor";
+          }
+          if (id.includes("@heroicons") || id.includes("vue-toastification")) {
+            return "ui-vendor";
+          }
+          if (id.includes("axios") || id.includes("@vueuse")) {
+            return "util-vendor";
+          }
         },
       },
     },

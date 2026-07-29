@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* WORLD-CLASS COLOR SYSTEM - Warm Coral & Slate */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+:root {
+  --c-primary: #E85D2C;
+  --c-primary-dark: #D04A1C;
+  --c-primary-darker: #B83D12;
+  --c-primary-light: #FF8A5C;
+  --c-primary-lighter: #FFB088;
+  --c-primary-pale: #FFF0EB;
+  --c-primary-subtle: #FFFAF8;
+  --c-secondary: #1E293B;
+  --c-secondary-light: #334155;
+  --c-secondary-dark: #0F172A;
+  --c-accent: #F59E0B;
+  --c-accent-dark: #D97706;
+  --c-accent-light: #FBBF24;
+  --c-accent-pale: #FEF3C7;
+  --c-success: #10B981;
+  --c-success-dark: #059669;
+  --c-success-pale: #D1FAE5;
+  --c-danger: #EF4444;
+  --c-danger-dark: #DC2626;
+  --c-danger-pale: #FEE2E2;
+  --c-info: #3B82F6;
+  --c-info-pale: #DBEAFE;
+}
