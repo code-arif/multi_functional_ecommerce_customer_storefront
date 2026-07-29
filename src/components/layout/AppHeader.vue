@@ -1,6 +1,6 @@
 <template>
-  <header class="sticky top-0 z-50 bg-white" style="box-shadow: 0 1px 3px rgba(0,0,0,.08)">
-    <div class="bg-gradient-to-r from-primary-600 to-primary-700 text-white text-[11px] py-1.5 text-center hidden sm:block font-medium tracking-wide">
+  <header class="sticky top-0 z-50" style="background: var(--c-bg); box-shadow: 0 1px 3px rgba(0,0,0,.08)">
+    <div style="background: linear-gradient(135deg, var(--c-primary-dark), var(--c-primary))" class="text-white text-[11px] py-1.5 text-center hidden sm:block font-medium tracking-wide">
       🚚 Free shipping on orders over {{ ui.formatPrice(ui.freeShippingOver) }} &nbsp;|&nbsp; 🔥 Flash Sale — Up to 70% OFF
     </div>
     <div class="app-container">
@@ -24,7 +24,7 @@
           </button>
           <Transition name="fade-down">
             <div v-if="megaMenuOpen"
-              class="absolute left-0 top-full mt-2 w-[700px] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-scale-in">
+              class="absolute left-0 top-full mt-2 w-[700px] rounded-2xl shadow-xl border z-50 overflow-hidden animate-scale-in" style="background: var(--c-surface); border-color: var(--c-border)">
               <div class="grid grid-cols-3 gap-0">
                 <div v-for="cat in categories.slice(0, 12)" :key="cat.id"
                   class="px-4 py-3 hover:bg-primary-50 transition-colors cursor-pointer border-b border-r border-gray-50 group/item">
@@ -62,6 +62,10 @@
           <button @click="ui.toggleSearch()" class="btn-icon md:hidden">
             <MagnifyingGlassIcon class="w-5 h-5" />
           </button>
+          <button @click="ui.toggleDarkMode()" class="btn-icon relative" :title="ui.isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+            <SunIcon v-if="ui.isDark" class="w-5 h-5 text-amber-400" />
+            <MoonIcon v-else class="w-5 h-5" />
+          </button>
           <RouterLink v-if="auth.isLoggedIn" to="/account/wishlist" class="btn-icon relative hidden sm:flex hover:text-red-500">
             <HeartIcon class="w-5 h-5" />
           </RouterLink>
@@ -87,7 +91,7 @@
 
             <Transition name="slide-down">
               <div v-if="auth.isLoggedIn && userMenuOpen"
-                class="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-gray-100 shadow-lg z-50 overflow-hidden animate-slide-down">
+                class="absolute right-0 top-full mt-2 w-52 rounded-2xl border shadow-lg z-50 overflow-hidden animate-slide-down" style="background: var(--c-surface); border-color: var(--c-border)">
                 <div class="px-4 py-3 border-b border-gray-50">
                   <p class="text-sm font-semibold text-gray-900">{{ auth.userName }}</p>
                   <p class="text-xs text-gray-400">{{ auth.userEmail }}</p>
@@ -133,7 +137,7 @@ import { categoryService } from '@/services/categoryService'
 import {
   MagnifyingGlassIcon, ShoppingCartIcon, HeartIcon, UserIcon,
   ChevronDownIcon, Bars3Icon, XMarkIcon,
-  ArrowRightOnRectangleIcon, ClipboardDocumentListIcon, MapPinIcon, TagIcon
+  ArrowRightOnRectangleIcon, ClipboardDocumentListIcon, MapPinIcon, TagIcon, SunIcon, MoonIcon
 } from '@heroicons/vue/24/outline'
 
 const auth = useAuthStore()

@@ -4,7 +4,7 @@
       <div v-if="ui.mobileMenuOpen" class="fixed inset-0 bg-black/40 z-40 lg:hidden" @click="ui.closeMobileMenu()" />
     </Transition>
     <Transition name="slide-right">
-      <div v-if="ui.mobileMenuOpen" class="fixed inset-y-0 left-0 z-50 w-72 bg-white shadow-xl lg:hidden flex flex-col">
+      <div v-if="ui.mobileMenuOpen" class="fixed inset-y-0 left-0 z-50 w-72 shadow-xl lg:hidden flex flex-col" style="background: var(--c-bg)">
         <div class="flex items-center justify-between px-5 py-4" style="border-bottom: 1px solid var(--c-border)">
           <RouterLink to="/" @click="ui.closeMobileMenu()" class="flex items-center gap-2">
             <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: var(--c-primary)">
@@ -51,6 +51,15 @@
               <ArrowRightOnRectangleIcon class="w-5 h-5" /> Logout
             </button>
           </div>
+
+          <!-- Dark Mode Toggle (Mobile) -->
+          <div class="mt-4 pt-4" style="border-top: 1px solid var(--c-border)">
+            <button @click="ui.toggleDarkMode(); ui.closeMobileMenu()" class="mobile-nav-link w-full">
+              <SunIcon v-if="ui.isDark" class="w-5 h-5 text-amber-400" />
+              <MoonIcon v-else class="w-5 h-5" />
+              {{ ui.isDark ? 'Light Mode' : 'Dark Mode' }}
+            </button>
+          </div>
         </nav>
       </div>
     </Transition>
@@ -64,7 +73,7 @@ import { useCartStore } from '@/stores/cartStore'
 import {
   XMarkIcon, HomeIcon, ShoppingBagIcon, MagnifyingGlassIcon,
   ShoppingCartIcon, UserIcon, ClipboardDocumentListIcon,
-  HeartIcon, MapPinIcon, ArrowRightOnRectangleIcon
+  HeartIcon, MapPinIcon,  ArrowRightOnRectangleIcon, SunIcon, MoonIcon
 } from '@heroicons/vue/24/outline'
 
 const auth = useAuthStore()

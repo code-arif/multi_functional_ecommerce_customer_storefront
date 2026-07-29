@@ -49,8 +49,36 @@
   --transition-slow: 0.35s ease;
 }
 
+.dark {
+  --c-bg: #0F172A;
+  --c-surface: #1E293B;
+  --c-surface-alt: #334155;
+  --c-border: #334155;
+  --c-border-light: #1E293B;
+  --c-text: #F1F5F9;
+  --c-text-secondary: #CBD5E1;
+  --c-text-muted: #64748B;
+  --c-primary-pale: rgba(232,93,44,0.12);
+  --c-primary-subtle: rgba(232,93,44,0.06);
+  --c-accent-pale: rgba(245,158,11,0.15);
+  --c-success-pale: rgba(16,185,129,0.15);
+  --c-danger-pale: rgba(239,68,68,0.15);
+  --c-info-pale: rgba(59,130,246,0.15);
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.2);
+  --shadow: 0 1px 8px rgba(0,0,0,0.25);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.35);
+  --shadow-xl: 0 12px 48px rgba(0,0,0,0.4);
+  --shadow-coral: 0 4px 16px rgba(232,93,44,0.25);
+  --shadow-coral-lg: 0 8px 30px rgba(232,93,44,0.35);
+}
+.dark .card, .dark .card-hover { background: var(--c-surface); }
+.dark .swiper-button-next, .dark .swiper-button-prev { background: var(--c-surface); }
+
+
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+body, header, footer, .card, .card-hover, .btn, .form-input, .form-select, .dropdown-item { transition: background-color 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
 body {
   font-family: "Inter", system-ui, sans-serif;
   background: var(--c-bg);
@@ -164,4 +192,3 @@ img { max-width: 100%; }
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');

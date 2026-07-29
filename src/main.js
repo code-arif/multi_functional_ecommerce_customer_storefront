@@ -11,7 +11,7 @@ import { createHead } from "@unhead/vue";
 
 const app = createApp(App);
 const pinia = createPinia();
-const head = createHead(); // <- use it like this
+const head = createHead();
 
 app.use(pinia);
 app.use(router);
@@ -25,6 +25,12 @@ app.use(Toast, {
   maxToasts: 4,
   newestOnTop: true,
 });
+
+// ─── Initialize dark mode from localStorage (before mount to avoid flash)
+const stored = localStorage.getItem("dark_mode");
+if (stored === "true" || (stored === null && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+  document.documentElement.classList.add("dark");
+}
 
 // ─── Bootstrap your stores
 import { useAuthStore } from "./stores/authStore";
