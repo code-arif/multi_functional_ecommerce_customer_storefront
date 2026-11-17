@@ -12,6 +12,7 @@
 
 # Production
 /build
+/template-source
 
 # Misc
 .DS_Store
