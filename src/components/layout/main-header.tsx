@@ -24,12 +24,18 @@ export const MainHeader: React.FC = () => {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [selectedCategory, setSelectedCategory] = React.useState('all');
+  const [mounted, setMounted] = React.useState(false);
 
   const { items, getTotalItems, getSubtotal, removeItem } = useCartStore();
   const { isMiniCartOpen, setMiniCartOpen, toggleMiniCart, openMobileMenu } = useUIStore();
 
-  const totalItems = getTotalItems();
-  const subtotal = getSubtotal();
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const totalItems = mounted ? getTotalItems() : 0;
+  const subtotal = mounted ? getSubtotal() : 0;
+  const displayItems = mounted ? items : [];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,13 +140,19 @@ export const MainHeader: React.FC = () => {
                 <div className="w-10 h-10 border border-surface-border flex items-center justify-center text-dark group-hover:border-primary group-hover:text-primary transition-colors">
                   <ShoppingCart size={18} />
                 </div>
-                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-primary text-white text-[11px] font-bold rounded-full flex items-center justify-center shadow-sm">
+                <span
+                  suppressHydrationWarning
+                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-primary text-white text-[11px] font-bold rounded-full flex items-center justify-center shadow-sm"
+                >
                   {totalItems}
                 </span>
               </div>
               <div className="hidden sm:block text-left text-xs">
                 <span className="text-dark-light block leading-none uppercase text-[10px]">My Cart</span>
-                <span className="font-bold text-dark group-hover:text-primary transition-colors">
+                <span
+                  suppressHydrationWarning
+                  className="font-bold text-dark group-hover:text-primary transition-colors"
+                >
                   {formatPrice(subtotal)}
                 </span>
               </div>
@@ -153,7 +165,10 @@ export const MainHeader: React.FC = () => {
                 className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-surface shadow-modal border border-surface-border z-50 p-4 animate-fadeIn"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-surface-border">
-                  <h4 className="text-xs font-bold uppercase text-dark tracking-wide">
+                  <h4
+                    suppressHydrationWarning
+                    className="text-xs font-bold uppercase text-dark tracking-wide"
+                  >
                     Shopping Cart ({totalItems})
                   </h4>
                   <button
@@ -164,14 +179,14 @@ export const MainHeader: React.FC = () => {
                   </button>
                 </div>
 
-                {items.length === 0 ? (
+                {displayItems.length === 0 ? (
                   <div className="py-8 text-center text-xs text-dark-light">
                     Your cart is currently empty.
                   </div>
                 ) : (
                   <>
                     <ul className="max-h-60 overflow-y-auto divide-y divide-surface-border pr-1 py-2">
-                      {items.map((item) => (
+                      {displayItems.map((item) => (
                         <li key={item.id} className="py-3 flex items-center gap-3">
                           <Link
                             href={`/products/${item.product.slug}`}
@@ -219,7 +234,12 @@ export const MainHeader: React.FC = () => {
                     <div className="pt-3 border-t border-surface-border space-y-3">
                       <div className="flex items-center justify-between text-xs font-bold uppercase">
                         <span className="text-dark">Subtotal:</span>
-                        <span className="text-primary text-sm">{formatPrice(subtotal)}</span>
+                        <span
+                          suppressHydrationWarning
+                          className="text-primary text-sm font-bold"
+                        >
+                          {formatPrice(subtotal)}
+                        </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">

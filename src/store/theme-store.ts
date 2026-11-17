@@ -220,7 +220,7 @@ export const useThemeStore = create<ThemeState>()(
       },
     }),
     {
-      name: 'galio_theme_settings',
+      name: 'zshop_theme_settings',
       storage: createJSONStorage(() => ({
         getItem: (name: string) => {
           if (typeof window === 'undefined') return null;

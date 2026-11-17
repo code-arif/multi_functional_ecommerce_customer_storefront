@@ -18,13 +18,13 @@ import { BreadcrumbJsonLd } from '@/components/seo/json-ld';
 import { ContactForm } from './contact-form';
 
 export const metadata: Metadata = {
-  title: 'Contact Us | Galio Z-SHOP Multi-Vendor Mega Shop',
+  title: 'Contact Us | Z-SHOP Z-SHOP Multi-Vendor Mega Shop',
   description:
-    'Contact the Galio Z-SHOP support team, vendor assistance desk, or submit customer service inquiries.',
+    'Contact the Z-SHOP Z-SHOP support team, vendor assistance desk, or submit customer service inquiries.',
   openGraph: {
-    title: 'Contact Us | Galio Z-SHOP',
+    title: 'Contact Us | Z-SHOP Z-SHOP',
     description:
-      'Contact the Galio Z-SHOP support team, vendor assistance desk, or submit customer service inquiries.',
+      'Contact the Z-SHOP Z-SHOP support team, vendor assistance desk, or submit customer service inquiries.',
   },
 };
 
@@ -105,11 +105,11 @@ export default function ContactUsPage() {
                   </div>
                   <div>
                     <strong className="block text-dark font-bold">Email Contacts:</strong>
-                    <a href="mailto:support@galio-zshop.com" className="hover:text-primary transition-colors block">
-                      General Support: support@galio-zshop.com
+                    <a href="mailto:support@Z-SHOP-zshop.com" className="hover:text-primary transition-colors block">
+                      General Support: support@Z-SHOP-zshop.com
                     </a>
-                    <a href="mailto:vendors@galio-zshop.com" className="hover:text-primary transition-colors block">
-                      Vendor Onboarding: vendors@galio-zshop.com
+                    <a href="mailto:vendors@Z-SHOP-zshop.com" className="hover:text-primary transition-colors block">
+                      Vendor Onboarding: vendors@Z-SHOP-zshop.com
                     </a>
                   </div>
                 </div>
@@ -179,7 +179,7 @@ export default function ContactUsPage() {
 
           <div className="h-[360px] sm:h-[420px] w-full relative bg-surface-gray">
             <iframe
-              title="Galio Z-SHOP Office Location"
+              title="Z-SHOP Z-SHOP Office Location"
               src="https://www.openstreetmap.org/export/embed.html?bbox=90.4190%2C23.7550%2C90.4450%2C23.7750&amp;layer=mapnik&amp;marker=23.763491%2C90.431167"
               className="w-full h-full border-0"
               loading="lazy"

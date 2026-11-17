@@ -12,11 +12,11 @@ const openSans = Open_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL('https://z-shop.example.com'),
   title: {
-    default: 'Galio Z-SHOP - Modern Multi-Vendor Mega Shop',
-    template: '%s | Galio Z-SHOP',
+    default: 'Z-SHOP - Modern Multi-Vendor Mega Shop',
+    template: '%s | Z-SHOP',
   },
   description:
-    'Galio Z-SHOP is an enterprise-grade multi-vendor marketplace featuring verified tech stores, dynamic variations, secure escrow checkout, and express logistics.',
+    'Z-SHOP is an enterprise-grade multi-vendor marketplace featuring verified tech stores, dynamic variations, secure escrow checkout, and express logistics.',
   keywords: [
     'multi-vendor',
     'ecommerce',
@@ -28,13 +28,13 @@ export const metadata: Metadata = {
     'Next.js',
     'Tailwind CSS',
   ],
-  authors: [{ name: 'Galio Mega Shop Team' }],
+  authors: [{ name: 'Z-SHOP Mega Shop Team' }],
   openGraph: {
     type: 'website',
     locale: 'en_US',
     url: 'https://z-shop.example.com',
-    siteName: 'Galio Z-SHOP',
-    title: 'Galio Z-SHOP - Modern Multi-Vendor Mega Shop',
+    siteName: 'Z-SHOP',
+    title: 'Z-SHOP - Modern Multi-Vendor Mega Shop',
     description:
       'High-performance Next.js multi-vendor marketplace featuring verified tech stores, grouped cart items, and seamless customer checkout.',
     images: [
@@ -42,13 +42,13 @@ export const metadata: Metadata = {
         url: '/images/banner/banner_static1.jpg',
         width: 1200,
         height: 630,
-        alt: 'Galio Z-SHOP Multi-Vendor Marketplace',
+        alt: 'Z-SHOP Multi-Vendor Marketplace',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Galio Z-SHOP - Modern Multi-Vendor Mega Shop',
+    title: 'Z-SHOP - Modern Multi-Vendor Mega Shop',
     description:
       'High-performance Next.js multi-vendor marketplace featuring verified tech stores, grouped cart items, and seamless customer checkout.',
     images: ['/images/banner/banner_static1.jpg'],

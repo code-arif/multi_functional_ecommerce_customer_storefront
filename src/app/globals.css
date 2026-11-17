@@ -23,7 +23,7 @@
 }
 
 @layer components {
-  /* Galio signature square button */
+  /* Z-SHOP signature square button */
   .sqr-btn {
     @apply inline-flex items-center justify-center px-6 py-2.5 bg-primary text-white text-xs font-semibold uppercase tracking-wider transition-all duration-300 hover:bg-dark hover:text-white rounded-none;
   }
@@ -33,7 +33,7 @@
     @apply inline-flex items-center justify-center px-6 py-2.5 border border-dark text-dark text-xs font-semibold uppercase tracking-wider transition-all duration-300 hover:bg-primary hover:border-primary hover:text-white rounded-none;
   }
 
-  /* Section Title with double border matching Galio */
+  /* Section Title with double border matching Z-SHOP */
   .section-title {
     @apply relative border-b border-surface-border pb-3 mb-6 flex items-center justify-between;
   }
@@ -49,7 +49,7 @@
 }
 
 @layer utilities {
-  /* Strict 1200px max-width container matching Galio Template */
+  /* Strict 1200px max-width container matching Z-SHOP Template */
   .container {
     max-width: 1200px !important;
   }

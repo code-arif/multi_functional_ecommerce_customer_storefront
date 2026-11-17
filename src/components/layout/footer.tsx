@@ -29,7 +29,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="mt-auto bg-surface border-t border-surface-border">
-      {/* Footer Top Newsletter Bar (Black background matching Galio) */}
+      {/* Footer Top Newsletter Bar (Black background matching Z-SHOP) */}
       <div className="bg-dark text-white py-8">
         <div className="container mx-auto px-4">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6">

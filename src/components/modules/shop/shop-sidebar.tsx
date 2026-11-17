@@ -41,7 +41,7 @@ export const ShopSidebar: React.FC<ShopSidebarProps> = ({
 
   return (
     <div className="space-y-6 text-xs">
-      {/* 1. Category Tree Widget (Galio signature title bar) */}
+      {/* 1. Category Tree Widget (Z-SHOP signature title bar) */}
       <div className="border border-surface-border bg-surface shadow-sm overflow-hidden">
         <div className="bg-primary text-white p-3 font-bold uppercase text-xs tracking-wider flex items-center gap-2">
           <Menu size={16} />

@@ -18,8 +18,22 @@ import {
 } from 'lucide-react';
 
 export default function ComparePage() {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const { items, removeItem, clearCompare } = useCompareStore();
   const addItem = useCartStore((state) => state.addItem);
+
+  if (!mounted) {
+    return (
+      <div className="bg-surface-gray min-h-[60vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-surface-gray pb-16">

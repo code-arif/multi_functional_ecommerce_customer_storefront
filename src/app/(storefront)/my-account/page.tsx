@@ -63,7 +63,7 @@ export default function MyAccountPage() {
 
       <div className="container mx-auto px-4 pt-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* Left Tab Navigation Menu (Galio Style) */}
+          {/* Left Tab Navigation Menu (Z-SHOP Style) */}
           <div className="md:col-span-4 lg:col-span-3 bg-surface border border-surface-border shadow-sm overflow-hidden">
             <div className="p-4 bg-primary text-white font-bold uppercase text-xs tracking-wider flex items-center gap-2">
               <User size={16} />

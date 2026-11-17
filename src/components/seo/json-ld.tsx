@@ -12,7 +12,7 @@ interface OrganizationJsonLdProps {
 }
 
 export function OrganizationJsonLd({
-  name = 'Galio Z-SHOP Multi-Vendor Mega Shop',
+  name = 'Z-SHOP Multi-Vendor Mega Shop',
   url = 'https://z-shop.example.com',
   logo = 'https://z-shop.example.com/images/logo/logo.svg',
   contactPoint = {
@@ -97,7 +97,7 @@ export function BlogPostingJsonLd({
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Galio Z-SHOP',
+      name: 'Z-SHOP',
       logo: {
         '@type': 'ImageObject',
         url: 'https://z-shop.example.com/images/logo/logo.svg',

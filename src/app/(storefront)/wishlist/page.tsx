@@ -10,6 +10,12 @@ import { Home, ChevronRight, Trash2, ShoppingBag, HeartCrack, ShieldCheck, Arrow
 import { Badge } from '@/components/ui';
 
 export default function WishlistPage() {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const { items, removeItem, clearWishlist } = useWishlistStore();
   const addItem = useCartStore((state) => state.addItem);
 
@@ -17,6 +23,14 @@ export default function WishlistPage() {
     addItem(product, 1);
     removeItem(product.id);
   };
+
+  if (!mounted) {
+    return (
+      <div className="bg-surface-gray min-h-[60vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-surface-gray pb-16">

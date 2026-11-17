@@ -32,7 +32,7 @@ const config: Config = {
           dark: 'rgb(var(--color-primary-dark-rgb, 179 34 41) / <alpha-value>)',
         },
         accent: {
-          DEFAULT: '#fedc19', // Galio Golden Yellow badge & highlight
+          DEFAULT: '#fedc19', // Z-SHOP Golden Yellow badge & highlight
           hover: '#e5c613',
           dark: '#cca604',
         },
@@ -43,7 +43,7 @@ const config: Config = {
         },
         surface: {
           DEFAULT: '#ffffff',
-          gray: '#f4f4f4',    // Galio bg-gray section backgrounds
+          gray: '#f4f4f4',    // Z-SHOP bg-gray section backgrounds
           light: '#f8f8f8',   // Subtle card backgrounds
           border: '#e5e5e5',  // Border color
         },

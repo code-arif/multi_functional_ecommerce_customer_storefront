@@ -445,10 +445,10 @@ A neutral acoustic baseline ensures you hear music exactly as sound engineers in
   },
   {
     id: 'b2',
-    title: 'Inside Galio Mega Shop: How Multi-Vendor Architecture Powers Tomorrow’s Marketplace',
-    slug: 'inside-galio-mega-shop-multi-vendor-architecture',
+    title: 'Inside Z-SHOP: How Multi-Vendor Architecture Powers Tomorrow’s Marketplace',
+    slug: 'inside-z-shop-multi-vendor-architecture',
     excerpt: 'Take an exclusive deep-dive behind the scenes into our distributed vendor management, multi-cart calculation, and real-time storefront synchronizations.',
-    content: `Galio Mega Shop was engineered from day one to shatter the limitations of monolithic, single-brand ecommerce storefronts. Modern commerce requires high-velocity agility where independent creators, certified refurbishers, and direct-to-consumer manufacturers thrive together under a unified customer checkout experience.
+    content: `Z-SHOP was engineered from day one to shatter the limitations of monolithic, single-brand ecommerce storefronts. Modern commerce requires high-velocity agility where independent creators, certified refurbishers, and direct-to-consumer manufacturers thrive together under a unified customer checkout experience.
 
 ### Decentralized Catalogs, Centralized Checkout
 By architecting atomic Zustand stores for multi-vendor grouping, shoppers can effortlessly discover products across different stores while maintaining grouped cart items, unified coupon reductions, and clear seller accountability.

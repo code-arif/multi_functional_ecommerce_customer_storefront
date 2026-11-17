@@ -47,12 +47,12 @@ export async function generateMetadata({
 
   if (!post) {
     return {
-      title: 'Article Not Found | Galio Z-SHOP',
+      title: 'Article Not Found | Z-SHOP Z-SHOP',
     };
   }
 
   return {
-    title: `${post.title} | Galio Z-SHOP Blog`,
+    title: `${post.title} | Z-SHOP Z-SHOP Blog`,
     description: post.excerpt,
     openGraph: {
       title: post.title,
@@ -288,7 +288,7 @@ export default function BlogPostPage({ params }: BlogPostPageProps) {
                   </div>
                   <p className="text-xs text-dark-muted leading-relaxed">
                     {post.author.bio ||
-                      'Contributing tech reviewer, acoustic specialist, and hardware enthusiast for Galio Z-SHOP.'}
+                      'Contributing tech reviewer, acoustic specialist, and hardware enthusiast for Z-SHOP Z-SHOP.'}
                   </p>
                 </div>
               </div>

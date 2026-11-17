@@ -202,7 +202,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          {/* Action Links Overlay (Galio style: appears on image bottom on hover) */}
+          {/* Action Links Overlay (Z-SHOP style: appears on image bottom on hover) */}
           <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-auto">
             <button
               onClick={() => openQuickView(product)}

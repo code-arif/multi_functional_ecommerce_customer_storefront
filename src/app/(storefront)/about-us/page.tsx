@@ -23,13 +23,13 @@ import { BrandSlider } from '@/components/modules/home/brand-slider';
 import { BreadcrumbJsonLd } from '@/components/seo/json-ld';
 
 export const metadata: Metadata = {
-  title: 'About Us | Galio Z-SHOP Multi-Vendor Mega Shop',
+  title: 'About Us | Z-SHOP Z-SHOP Multi-Vendor Mega Shop',
   description:
-    'Learn more about Galio Z-SHOP, our mission, verified multi-vendor marketplace ecosystem, leadership team, and customer commitment.',
+    'Learn more about Z-SHOP Z-SHOP, our mission, verified multi-vendor marketplace ecosystem, leadership team, and customer commitment.',
   openGraph: {
-    title: 'About Us | Galio Z-SHOP Multi-Vendor Platform',
+    title: 'About Us | Z-SHOP Z-SHOP Multi-Vendor Platform',
     description:
-      'Learn more about Galio Z-SHOP, our mission, verified multi-vendor marketplace ecosystem, leadership team, and customer commitment.',
+      'Learn more about Z-SHOP Z-SHOP, our mission, verified multi-vendor marketplace ecosystem, leadership team, and customer commitment.',
     images: ['/images/about/about.jpg'],
   },
 };
@@ -72,7 +72,7 @@ export default function AboutUsPage() {
             </div>
 
             <p className="text-sm text-dark-muted leading-relaxed">
-              Welcome to <strong>Galio Z-SHOP</strong>, your premier destination for next-generation consumer electronics, computing gear, and lifestyle technology. We empower independent manufacturers, certified refurbishers, and authorized tech distributors to showcase authentic products directly to global customers.
+              Welcome to <strong>Z-SHOP Z-SHOP</strong>, your premier destination for next-generation consumer electronics, computing gear, and lifestyle technology. We empower independent manufacturers, certified refurbishers, and authorized tech distributors to showcase authentic products directly to global customers.
             </p>
 
             <p className="text-sm text-dark-muted leading-relaxed">
@@ -117,7 +117,7 @@ export default function AboutUsPage() {
               <div className="relative h-[300px] sm:h-[420px] w-full">
                 <Image
                   src="/images/about/about.jpg"
-                  alt="Galio Z-Shop Showcase"
+                  alt="Z-SHOP Z-Shop Showcase"
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
@@ -143,7 +143,7 @@ export default function AboutUsPage() {
               Core Principles
             </span>
             <h2 className="text-2xl font-black text-dark uppercase tracking-wide">
-              Why Choose Galio Z-SHOP
+              Why Choose Z-SHOP Z-SHOP
             </h2>
             <div className="w-12 h-1 bg-primary mx-auto" />
             <p className="text-xs text-dark-muted">
