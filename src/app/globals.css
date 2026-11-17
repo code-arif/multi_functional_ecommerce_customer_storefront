@@ -55,6 +55,19 @@
   }
 }
 
+/* Suppress browser default blue outline / focus rings on Radix Dropdowns */
+[data-radix-popper-content-wrapper],
+[data-radix-popper-content-wrapper] *:focus,
+[data-radix-popper-content-wrapper] *:focus-visible,
+[data-radix-dropdown-menu-content],
+[data-radix-dropdown-menu-content]:focus,
+[data-radix-dropdown-menu-content]:focus-visible,
+[role="menuitem"],
+[role="menuitem"]:focus,
+[role="menuitem"]:focus-visible {
+  outline: none !important;
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

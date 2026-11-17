@@ -2,13 +2,28 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Mail, Phone, ChevronDown, User, Heart, ShoppingBag, ShieldCheck } from 'lucide-react';
+import {
+  Mail,
+  Phone,
+  ChevronDown,
+  User,
+  Heart,
+  ShoppingBag,
+  ShoppingCart,
+  ShieldCheck,
+  LogIn,
+  UserPlus,
+  HelpCircle,
+  LifeBuoy,
+  Headphones,
+  Truck,
+  Package,
+  CreditCard,
+  RotateCcw,
+} from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { useUIStore } from '@/store/ui-store';
 
 export const TopBar: React.FC = () => {
-  const { selectedCurrency, setCurrency, selectedLanguage, setLanguage } = useUIStore();
-
   return (
     <div className="bg-surface-gray border-b border-surface-border text-xs text-dark-muted hidden md:block">
       <div className="container mx-auto px-4">
@@ -17,14 +32,14 @@ export const TopBar: React.FC = () => {
           <div className="flex items-center gap-6">
             <a
               href="mailto:support@zshop.com"
-              className="flex items-center gap-1.5 hover:text-primary transition-colors"
+              className="flex items-center gap-1.5 hover:text-primary transition-colors duration-300 ease-in-out outline-none focus:outline-none"
             >
               <Mail size={13} className="text-primary" />
               <span>support@zshop.com</span>
             </a>
             <a
               href="tel:0123456789"
-              className="flex items-center gap-1.5 hover:text-primary transition-colors"
+              className="flex items-center gap-1.5 hover:text-primary transition-colors duration-300 ease-in-out outline-none focus:outline-none"
             >
               <Phone size={13} className="text-primary" />
               <span>+1 (800) 123-4567</span>
@@ -32,124 +47,181 @@ export const TopBar: React.FC = () => {
           </div>
 
           {/* Right menus */}
-          <div className="flex items-center gap-5">
-            {/* Currency Selector */}
+          <div className="flex items-center gap-4">
+            {/* Help & Support Dropdown */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button className="flex items-center gap-1 uppercase hover:text-primary transition-colors focus:outline-none">
-                  <span>{selectedCurrency}</span>
+                <button className="flex items-center gap-1 uppercase hover:text-primary transition-all duration-300 ease-in-out font-medium outline-none focus:outline-none focus:ring-0 focus-visible:outline-none cursor-pointer">
+                  <HelpCircle size={13} />
+                  <span>Help & Support</span>
                   <ChevronDown size={12} />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
-                <DropdownMenu.Content className="z-50 min-w-[90px] bg-surface p-1 shadow-dropdown border border-surface-border text-xs animate-fadeIn">
-                  {['USD', 'EUR', 'GBP'].map((curr) => (
-                    <DropdownMenu.Item
-                      key={curr}
-                      onClick={() => setCurrency(curr)}
-                      className="px-3 py-1.5 cursor-pointer hover:bg-surface-gray hover:text-primary outline-none"
+                <DropdownMenu.Content className="z-50 min-w-[200px] bg-surface py-2 shadow-dropdown border border-surface-border text-xs animate-fadeIn outline-none focus:outline-none focus:ring-0 focus-visible:outline-none">
+                  {/* Help Center */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/contact-us"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
                     >
-                      {curr}
-                    </DropdownMenu.Item>
-                  ))}
+                      <LifeBuoy size={14} className="text-primary" />
+                      <span>Help Center</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Contact Customer Care */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/contact-us"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <Headphones size={14} className="text-primary" />
+                      <span>Contact Customer Care</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Shipping & Delivery */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/about-us"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <Truck size={14} className="text-primary" />
+                      <span>Shipping & Delivery</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Order */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/my-account"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <Package size={14} className="text-primary" />
+                      <span>Order</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Payment */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/checkout"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <CreditCard size={14} className="text-primary" />
+                      <span>Payment</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Returns & Refunds */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/about-us"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <RotateCcw size={14} className="text-primary" />
+                      <span>Returns & Refunds</span>
+                    </Link>
+                  </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
 
             <span className="text-surface-border">|</span>
 
-            {/* Language Selector */}
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <button className="flex items-center gap-1 uppercase hover:text-primary transition-colors focus:outline-none">
-                  <span>{selectedLanguage}</span>
-                  <ChevronDown size={12} />
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content className="z-50 min-w-[100px] bg-surface p-1 shadow-dropdown border border-surface-border text-xs animate-fadeIn">
-                  {['English', 'Spanish', 'French'].map((lang) => (
-                    <DropdownMenu.Item
-                      key={lang}
-                      onClick={() => setLanguage(lang)}
-                      className="px-3 py-1.5 cursor-pointer hover:bg-surface-gray hover:text-primary outline-none"
-                    >
-                      {lang}
-                    </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
+            {/* Become a Vendor Button next to My Account */}
+            <Link
+              href="/vendor-register"
+              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 hover:bg-primary hover:text-white transition-all duration-300 ease-in-out rounded-sm outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+            >
+              <ShieldCheck size={13} />
+              <span>Become a Vendor</span>
+            </Link>
 
             <span className="text-surface-border">|</span>
 
             {/* User Account Dropdown */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button className="flex items-center gap-1 uppercase hover:text-primary transition-colors font-medium focus:outline-none">
+                <button className="flex items-center gap-1 uppercase hover:text-primary transition-all duration-300 ease-in-out font-medium outline-none focus:outline-none focus:ring-0 focus-visible:outline-none cursor-pointer">
                   <User size={13} />
                   <span>My Account</span>
                   <ChevronDown size={12} />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
-                <DropdownMenu.Content className="z-50 min-w-[160px] bg-surface py-2 shadow-dropdown border border-surface-border text-xs animate-fadeIn">
+                <DropdownMenu.Content className="z-50 min-w-[175px] bg-surface py-2 shadow-dropdown border border-surface-border text-xs animate-fadeIn outline-none focus:outline-none focus:ring-0 focus-visible:outline-none">
+                  {/* Profile & Orders */}
                   <DropdownMenu.Item asChild>
                     <Link
                       href="/my-account"
-                      className="block px-4 py-2 hover:bg-surface-gray hover:text-primary cursor-pointer capitalize"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
                     >
-                      My Profile & Orders
+                      <User size={13} className="text-dark-light" />
+                      <span>My Profile & Orders</span>
                     </Link>
                   </DropdownMenu.Item>
+
+                  {/* Cart */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/cart"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <ShoppingCart size={13} className="text-dark-light" />
+                      <span>Shopping Cart</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Wishlist */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/wishlist"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <Heart size={13} className="text-dark-light" />
+                      <span>Wishlist</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Checkout */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/checkout"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <ShoppingBag size={13} className="text-dark-light" />
+                      <span>Checkout</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Separator className="h-px bg-surface-border my-1.5" />
+
+                  {/* Login */}
                   <DropdownMenu.Item asChild>
                     <Link
                       href="/login"
-                      className="block px-4 py-2 hover:bg-surface-gray hover:text-primary cursor-pointer capitalize"
+                      className="flex items-center gap-2.5 px-4 py-1.5 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
                     >
-                      Login
+                      <LogIn size={13} className="text-dark-light" />
+                      <span>Login</span>
                     </Link>
                   </DropdownMenu.Item>
+
+                  {/* Register */}
                   <DropdownMenu.Item asChild>
                     <Link
                       href="/register"
-                      className="block px-4 py-2 hover:bg-surface-gray hover:text-primary cursor-pointer capitalize"
+                      className="flex items-center gap-2.5 px-4 py-1.5 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
                     >
-                      Register
-                    </Link>
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Separator className="h-px bg-surface-border my-1" />
-                  <DropdownMenu.Item asChild>
-                    <Link
-                      href="/vendor-register"
-                      className="flex items-center gap-1.5 px-4 py-2 text-primary font-semibold hover:bg-primary-light cursor-pointer"
-                    >
-                      <ShieldCheck size={14} />
-                      <span>Become a Vendor</span>
+                      <UserPlus size={13} className="text-dark-light" />
+                      <span>Register</span>
                     </Link>
                   </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
-
-            <span className="text-surface-border">|</span>
-
-            {/* Quick Links */}
-            <Link
-              href="/wishlist"
-              className="flex items-center gap-1 uppercase hover:text-primary transition-colors"
-            >
-              <Heart size={13} />
-              <span>Wishlist</span>
-            </Link>
-
-            <Link
-              href="/checkout"
-              className="flex items-center gap-1 uppercase hover:text-primary transition-colors"
-            >
-              <ShoppingBag size={13} />
-              <span>Checkout</span>
-            </Link>
           </div>
         </div>
       </div>

@@ -233,39 +233,6 @@ export const NavigationBar: React.FC = () => {
             </Link>
 
             <Link
-              href="/vendors"
-              className={cn(
-                'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors flex items-center gap-1.5',
-                pathname.startsWith('/vendors') ? 'text-primary' : 'text-dark'
-              )}
-            >
-              <span>Vendors</span>
-              <span className="text-[9px] bg-accent text-dark font-black px-1.5 py-0.5 uppercase">
-                Multi
-              </span>
-            </Link>
-
-            <Link
-              href="/cart"
-              className={cn(
-                'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',
-                pathname === '/cart' ? 'text-primary' : 'text-dark'
-              )}
-            >
-              Cart
-            </Link>
-
-            <Link
-              href="/checkout"
-              className={cn(
-                'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',
-                pathname === '/checkout' ? 'text-primary' : 'text-dark'
-              )}
-            >
-              Checkout
-            </Link>
-
-            <Link
               href="/blog"
               className={cn(
                 'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',
