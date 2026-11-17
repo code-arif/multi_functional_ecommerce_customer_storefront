@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { TopBar, MainHeader, NavigationBar, MobileMenuDrawer, Footer } from '@/components/layout';
+import { OrganizationJsonLd } from '@/components/seo/json-ld';
 
 export default function StorefrontLayout({
   children,
@@ -8,6 +9,7 @@ export default function StorefrontLayout({
 }) {
   return (
     <div className="min-h-screen flex flex-col bg-surface">
+      <OrganizationJsonLd />
       <TopBar />
       <MainHeader />
       <NavigationBar />

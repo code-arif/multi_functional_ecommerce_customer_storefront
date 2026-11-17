@@ -215,6 +215,16 @@ export const NavigationBar: React.FC = () => {
             </Link>
 
             <Link
+              href="/blog"
+              className={cn(
+                'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',
+                pathname?.startsWith('/blog') ? 'text-primary' : 'text-dark'
+              )}
+            >
+              Blog
+            </Link>
+
+            <Link
               href="/about-us"
               className={cn(
                 'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',

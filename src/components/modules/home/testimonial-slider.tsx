@@ -89,7 +89,7 @@ export const TestimonialSlider: React.FC = () => {
                 </div>
 
                 <p className="text-sm text-dark-muted italic leading-relaxed">
-                  "{item.content}"
+                  &ldquo;{item.content}&rdquo;
                 </p>
 
                 <div>

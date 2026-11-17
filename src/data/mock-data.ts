@@ -1,4 +1,4 @@
-import { Product, Vendor, Category } from '@/types';
+import { Product, Vendor, Category, BlogPost, TeamMember } from '@/types';
 
 export const MOCK_VENDORS: Vendor[] = [
   {
@@ -322,3 +322,292 @@ export const MOCK_PRODUCTS: Product[] = [
     vendor: MOCK_VENDORS[0],
   },
 ];
+
+export const MOCK_TEAM_MEMBERS: TeamMember[] = [
+  {
+    id: 't1',
+    name: 'Jonathan Scott',
+    role: 'Founder & CEO',
+    image: '/images/team/team_member_1.jpg',
+    bio: 'Passionate about redefining modern digital commerce through decentralized vendor storefronts and seamless shopping experiences.',
+    socials: {
+      facebook: '#',
+      twitter: '#',
+      linkedin: '#',
+    },
+  },
+  {
+    id: 't2',
+    name: 'Oliver Bastin',
+    role: 'Head of Product & UX',
+    image: '/images/team/team_member_2.jpg',
+    bio: 'Championing 1:1 visual fidelity, accessible design tokens, and ultra-responsive customer interactions across all devices.',
+    socials: {
+      facebook: '#',
+      twitter: '#',
+      linkedin: '#',
+    },
+  },
+  {
+    id: 't3',
+    name: 'Erik Jonson',
+    role: 'Principal Software Architect',
+    image: '/images/team/team_member_3.jpg',
+    bio: 'Specializing in Next.js App Router performance, state synchronization, and scalable multi-vendor checkout pipelines.',
+    socials: {
+      facebook: '#',
+      twitter: '#',
+      linkedin: '#',
+    },
+  },
+  {
+    id: 't4',
+    name: 'Maria Mandy',
+    role: 'VP of Vendor Relations',
+    image: '/images/team/team_member_4.jpg',
+    bio: 'Empowering independent brands and tech merchants worldwide with verified marketplace storefronts and growth tools.',
+    socials: {
+      facebook: '#',
+      twitter: '#',
+      linkedin: '#',
+    },
+  },
+];
+
+export const MOCK_BLOG_CATEGORIES = [
+  { name: 'Gadgets & Hardware', count: 14, slug: 'gadgets-hardware' },
+  { name: 'Marketplace News', count: 8, slug: 'marketplace-news' },
+  { name: 'Audio & Acoustics', count: 7, slug: 'audio-acoustics' },
+  { name: 'Display Technology', count: 5, slug: 'display-technology' },
+  { name: 'Smart Living & IoT', count: 10, slug: 'smart-living' },
+];
+
+export const MOCK_BLOG_TAGS = [
+  'E-Commerce',
+  'Audio',
+  'Gaming',
+  'Monitors',
+  'Gadgets',
+  'Multi-Vendor',
+  'Tech Trends',
+  'Next.js',
+  'Reviews',
+];
+
+export const MOCK_BLOG_POSTS: BlogPost[] = [
+  {
+    id: 'b1',
+    title: 'The Ultimate Guide to Selecting Premium Wireless Audio in 2024',
+    slug: 'guide-to-premium-wireless-audio',
+    excerpt: 'Explore active noise cancellation benchmarks, lossless Bluetooth codecs, and battery endurance across top high-fidelity sound gear.',
+    content: `When searching for the ultimate wireless listening experience, today's consumer faces an exhilarating landscape of audiophile codecs, advanced hybrid Active Noise Cancellation (ANC), and bespoke spatial audio tuning. 
+
+Whether commuting across noisy metropolises or tuning into focused remote work sessions, having high-grade 40mm beryllium drivers paired with LDAC or aptX Adaptive makes all the difference. 
+
+### Why Frequency Response Matters
+A neutral acoustic baseline ensures you hear music exactly as sound engineers intended in studio mastering rooms. Low-distortion dynamic drivers reproduce tight sub-bass without muddying critical mid-range vocal clarity.
+
+> "Acoustic fidelity is not just about raw volume; it is the nuanced reproduction of dynamic range, harmonic balance, and spatial depth."
+
+### Key Checklist Before Purchasing:
+1. **Codec Compatibility**: Confirm your source smartphone or laptop supports AAC, aptX Adaptive, or LDAC.
+2. **ANC Efficacy**: Multi-microphone arrays with forward and backward feedback loops cancel unwanted lower rumble frequencies.
+3. **Ergonomic Seal**: Memory foam acoustic earcups prevent sound leakage and pressure points over 8+ hour sessions.`,
+    format: 'standard',
+    featuredImage: '/images/blog/img_blog1.jpg',
+    author: {
+      name: 'Jonathan Scott',
+      role: 'CEO & Tech Reviewer',
+      avatar: '/images/testimonial/team_member1.jpg',
+      bio: 'Consumer electronics enthusiast with over a decade of testing acoustic audio and mobile computing gear.',
+    },
+    publishedAt: 'Oct 28, 2024',
+    category: 'Audio & Acoustics',
+    tags: ['Audio', 'Gadgets', 'Tech Trends'],
+    commentsCount: 3,
+    readTime: '5 min read',
+    comments: [
+      {
+        id: 'c1',
+        author: 'Alex Rivera',
+        date: 'Oct 29, 2024 at 10:15 AM',
+        content: 'Fantastic breakdown! The explanation of LDAC vs aptX Adaptive was especially helpful.',
+        avatar: '/images/testimonial/team_member2.jpg',
+      },
+      {
+        id: 'c2',
+        author: 'Sarah Chen',
+        date: 'Oct 30, 2024 at 2:40 PM',
+        content: 'I upgraded to the Pro ANC model highlighted here and the battery endurance easily lasts my weekly commute.',
+        avatar: '/images/testimonial/team_member3.jpg',
+      },
+    ],
+  },
+  {
+    id: 'b2',
+    title: 'Inside Galio Mega Shop: How Multi-Vendor Architecture Powers Tomorrow’s Marketplace',
+    slug: 'inside-galio-mega-shop-multi-vendor-architecture',
+    excerpt: 'Take an exclusive deep-dive behind the scenes into our distributed vendor management, multi-cart calculation, and real-time storefront synchronizations.',
+    content: `Galio Mega Shop was engineered from day one to shatter the limitations of monolithic, single-brand ecommerce storefronts. Modern commerce requires high-velocity agility where independent creators, certified refurbishers, and direct-to-consumer manufacturers thrive together under a unified customer checkout experience.
+
+### Decentralized Catalogs, Centralized Checkout
+By architecting atomic Zustand stores for multi-vendor grouping, shoppers can effortlessly discover products across different stores while maintaining grouped cart items, unified coupon reductions, and clear seller accountability.
+
+Each merchant gains their own verified profile badge, specialized storefront banner, transparent rating metrics, and direct fulfillment pipeline.`,
+    format: 'gallery',
+    featuredImage: '/images/blog/img_blog2.jpg',
+    galleryImages: [
+      '/images/blog/img_blog2.jpg',
+      '/images/blog/img_blog3.jpg',
+      '/images/blog/img_blog4.jpg',
+    ],
+    author: {
+      name: 'Erik Jonson',
+      role: 'Principal Software Architect',
+      avatar: '/images/testimonial/team_member2.jpg',
+      bio: 'Leading the technical evolution of decentralized commerce and distributed shopping carts.',
+    },
+    publishedAt: 'Nov 02, 2024',
+    category: 'Marketplace News',
+    tags: ['Multi-Vendor', 'Next.js', 'E-Commerce'],
+    commentsCount: 2,
+    readTime: '6 min read',
+    comments: [
+      {
+        id: 'c3',
+        author: 'Marcus Vance',
+        date: 'Nov 03, 2024 at 11:20 AM',
+        content: 'The multi-vendor grouped cart is one of the smoothest checkout experiences I have tested.',
+        avatar: '/images/testimonial/team_member1.jpg',
+      },
+    ],
+  },
+  {
+    id: 'b3',
+    title: 'Audio Tech Talk: Studio Master Acoustic Fidelity & Lossless Streaming',
+    slug: 'audio-tech-talk-studio-master-acoustic-fidelity',
+    excerpt: 'Listen to our audio podcast episode discussing 24-bit 192kHz studio masters, DAC amplifiers, and planar magnetic drivers.',
+    content: `In this audio masterclass session, we sit down with leading acoustic engineers to dissect why high-resolution lossless audio has finally reached the consumer mainstream.
+
+Tune in to the embedded session below to hear acoustic frequency samples, distortion waterfall graphs explained, and advice on balancing impedance matching with portable headphone amps.
+
+### Key Topics Covered in this Episode:
+- Digital-to-Analog Converter (DAC) architectures: Delta-Sigma vs R-2R ladder DACs.
+- Total Harmonic Distortion (THD+N) measurements below 0.0003%.
+- Open-back versus closed-back acoustic chamber resonance.`,
+    format: 'audio',
+    featuredImage: '/images/blog/img_blog3.jpg',
+    audioEmbedUrl: 'https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/501298839&color=%23d8373e&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false',
+    author: {
+      name: 'Oliver Bastin',
+      role: 'Head of Product & UX',
+      avatar: '/images/testimonial/team_member3.jpg',
+      bio: 'Audiophile, industrial designer, and sound stage enthusiast.',
+    },
+    publishedAt: 'Nov 06, 2024',
+    category: 'Audio & Acoustics',
+    tags: ['Audio', 'Tech Trends', 'Reviews'],
+    commentsCount: 1,
+    readTime: '4 min read',
+    comments: [],
+  },
+  {
+    id: 'b4',
+    title: 'Next-Gen Gaming Displays & 4K Refresh Rates: Hands-on Review',
+    slug: 'next-gen-gaming-displays-4k-refresh-rates',
+    excerpt: 'Watch our comprehensive video walkthrough comparing 165Hz vs 240Hz refresh rates, OLED response times, and immersive 1500R curved panels.',
+    content: `High refresh rate displays are no longer just for competitive esports athletes. As current-gen GPUs deliver high-framerate 4K and 1440p gaming with ray-tracing, display response times have become crucial to eliminating ghosting and motion blur.
+
+Watch our video breakdown below demonstrating 0.03ms grey-to-grey OLED pixel transition times compared to traditional IPS and VA panels.
+
+### Video Highlights:
+- Side-by-side slow-motion ghosting test at 1000 FPS.
+- HDR1000 peak brightness vs true black contrast ratios.
+- Color calibration accuracy: Delta E < 1 out of the box for hybrid video editing and gaming setups.`,
+    format: 'video',
+    featuredImage: '/images/blog/img_blog4.jpg',
+    videoEmbedUrl: 'https://www.youtube.com/embed/DR2c266yWEA',
+    author: {
+      name: 'Maria Mandy',
+      role: 'VP of Vendor Relations',
+      avatar: '/images/testimonial/team_member1.jpg',
+      bio: 'Tech enthusiast focusing on gaming gear, display hardware, and vendor partnerships.',
+    },
+    publishedAt: 'Nov 10, 2024',
+    category: 'Display Technology',
+    tags: ['Gaming', 'Monitors', 'Tech Trends'],
+    commentsCount: 4,
+    readTime: '7 min read',
+    comments: [
+      {
+        id: 'c4',
+        author: 'Derrick Wong',
+        date: 'Nov 11, 2024 at 4:10 PM',
+        content: 'The comparison video answered every question I had about upgrading to a 1500R curved monitor!',
+        avatar: '/images/testimonial/team_member2.jpg',
+      },
+    ],
+  },
+  {
+    id: 'b5',
+    title: 'Smart Home Automation: The Connected Ecosystem of 2025',
+    slug: 'smart-home-automation-connected-ecosystem',
+    excerpt: 'Matter protocol interoperability, local thread networks, and AI-assisted ambient energy conservation explored.',
+    content: `The promise of a truly connected home is finally maturing into an intuitive, friction-free reality. Thanks to widespread adoption of the Matter protocol and Thread mesh networks, smart lighting, thermostats, and security locks can seamlessly communicate across Apple Home, Google Home, and Home Assistant simultaneously.
+
+### The Power of Local Network Processing
+Cloud latency is becoming a relic of the past. Modern smart hubs execute automation rules locally with sub-millisecond trigger speeds, maintaining full functionality even during unexpected broadband outages.
+
+### Security and Privacy Protections
+End-to-end encrypted device authentication ensures your private sensor data, camera feeds, and usage logs remain strictly inside your domestic boundary.`,
+    format: 'standard',
+    featuredImage: '/images/blog/img_blog2.jpg',
+    author: {
+      name: 'Jonathan Scott',
+      role: 'Founder & CEO',
+      avatar: '/images/testimonial/team_member1.jpg',
+      bio: 'Consumer electronics enthusiast with over a decade of testing acoustic audio and mobile computing gear.',
+    },
+    publishedAt: 'Nov 12, 2024',
+    category: 'Smart Living & IoT',
+    tags: ['Gadgets', 'Tech Trends'],
+    commentsCount: 0,
+    readTime: '5 min read',
+    comments: [],
+  },
+  {
+    id: 'b6',
+    title: 'Sustainable Tech & Green Logistics: Z-SHOP’s Vendor Pledge',
+    slug: 'sustainable-tech-green-logistics-pledge',
+    excerpt: 'How our certified sellers are eliminating single-use plastics, optimizing parcel consolidation, and supporting certified e-waste recycling.',
+    content: `E-commerce packaging and parcel emissions represent a significant environmental footprint. At Z-SHOP, we believe marketplace leadership requires rigorous accountability.
+
+Starting this quarter, all verified marketplace sellers commit to 100% recyclable outer boxes, soy-based inks, and automated parcel consolidation that eliminates split-shipping waste.
+
+### Customer Trade-In & Refurbishment Program
+Through our certified refurbished pipeline, customers can safely recycle older electronics for instant store credit, extending component lifespans and reducing harmful landfill deposits.`,
+    format: 'standard',
+    featuredImage: '/images/blog/img_blog1.jpg',
+    author: {
+      name: 'Maria Mandy',
+      role: 'VP of Vendor Relations',
+      avatar: '/images/testimonial/team_member4.jpg',
+      bio: 'Empowering independent brands and tech merchants worldwide with verified marketplace storefronts and growth tools.',
+    },
+    publishedAt: 'Nov 14, 2024',
+    category: 'Marketplace News',
+    tags: ['Multi-Vendor', 'E-Commerce'],
+    commentsCount: 2,
+    readTime: '4 min read',
+    comments: [
+      {
+        id: 'c5',
+        author: 'Elena Rostova',
+        date: 'Nov 15, 2024 at 9:05 AM',
+        content: 'Thrilled to see a multi-vendor platform take real responsibility for logistics sustainability!',
+        avatar: '/images/testimonial/team_member3.jpg',
+      },
+    ],
+  },
+];
+

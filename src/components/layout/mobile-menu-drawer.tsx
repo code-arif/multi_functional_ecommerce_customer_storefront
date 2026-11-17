@@ -172,6 +172,17 @@ export const MobileMenuDrawer: React.FC = () => {
               </li>
               <li className="pt-2">
                 <Link
+                  href="/blog"
+                  className={cn(
+                    'block py-2 hover:text-primary transition-colors',
+                    pathname?.startsWith('/blog') && 'text-primary'
+                  )}
+                >
+                  Blog
+                </Link>
+              </li>
+              <li className="pt-2">
+                <Link
                   href="/about-us"
                   className={cn(
                     'block py-2 hover:text-primary transition-colors',

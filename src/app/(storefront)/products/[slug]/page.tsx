@@ -11,6 +11,7 @@ import {
 import { QuickViewModal } from '@/components/modules/product';
 import { MOCK_PRODUCTS } from '@/data/mock-data';
 import { Home, ChevronRight } from 'lucide-react';
+import { ProductJsonLd, BreadcrumbJsonLd } from '@/components/seo/json-ld';
 
 interface ProductPageProps {
   params: {
@@ -32,6 +33,11 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   return {
     title: `${product.title} - Z-SHOP Multi-Vendor Marketplace`,
     description: product.shortDescription || product.description,
+    openGraph: {
+      title: product.title,
+      description: product.shortDescription || product.description,
+      images: product.images,
+    },
   };
 }
 
@@ -42,8 +48,32 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
     notFound();
   }
 
+  const breadcrumbItems = [
+    { name: 'Home', url: 'https://z-shop.example.com' },
+    { name: 'Shop', url: 'https://z-shop.example.com/shop' },
+    {
+      name: product.category,
+      url: `https://z-shop.example.com/shop?category=${encodeURIComponent(
+        product.category.toLowerCase().replace(/[^a-z0-9]/g, '-')
+      )}`,
+    },
+    { name: product.title, url: `https://z-shop.example.com/products/${product.slug}` },
+  ];
+
   return (
     <div className="bg-surface-gray pb-16">
+      <BreadcrumbJsonLd items={breadcrumbItems} />
+      <ProductJsonLd
+        name={product.title}
+        image={product.images.map((img) => `https://z-shop.example.com${img}`)}
+        description={product.description}
+        sku={product.sku}
+        price={product.price}
+        availability={product.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'}
+        sellerName={product.vendor.name}
+        ratingValue={product.rating}
+        reviewCount={product.reviewCount}
+      />
       {/* Breadcrumb Bar */}
       <div className="bg-surface-gray border-b border-surface-border py-4">
         <div className="container mx-auto px-4">
