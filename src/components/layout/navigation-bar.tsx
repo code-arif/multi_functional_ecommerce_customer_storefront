@@ -13,7 +13,6 @@ import {
   Headphones,
   Watch,
   Cpu,
-  Tv,
   Sparkles,
 } from 'lucide-react';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
@@ -25,8 +24,18 @@ export const NavigationBar: React.FC = () => {
   const [isSticky, setIsSticky] = React.useState(false);
   const [activeMegaCategory, setActiveMegaCategory] = React.useState<string | null>(null);
   const { isCategoryMenuOpen, toggleCategoryMenu, setCategoryMenuOpen } = useUIStore();
+  const categoryWrapRef = React.useRef<HTMLDivElement>(null);
 
   const isHomePage = pathname === '/';
+
+  // Set initial category menu state based on route
+  React.useEffect(() => {
+    if (isHomePage) {
+      setCategoryMenuOpen(true);
+    } else {
+      setCategoryMenuOpen(false);
+    }
+  }, [isHomePage, setCategoryMenuOpen]);
 
   // Handle sticky navbar on scroll
   React.useEffect(() => {
@@ -41,6 +50,32 @@ export const NavigationBar: React.FC = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // When header becomes sticky, close the category dropdown
+  React.useEffect(() => {
+    if (isSticky) {
+      setCategoryMenuOpen(false);
+      setActiveMegaCategory(null);
+    }
+  }, [isSticky, setCategoryMenuOpen]);
+
+  // Click outside listener: closes dropdown when open on non-home pages or when sticky
+  React.useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        categoryWrapRef.current &&
+        !categoryWrapRef.current.contains(e.target as Node)
+      ) {
+        if (!isHomePage || isSticky) {
+          setCategoryMenuOpen(false);
+          setActiveMegaCategory(null);
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isHomePage, isSticky, setCategoryMenuOpen]);
 
   const getCategoryIcon = (slug: string) => {
     switch (slug) {
@@ -69,10 +104,12 @@ export const NavigationBar: React.FC = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between">
           {/* Left Category Toggle & Mega Menu */}
-          <div className="relative w-64 shrink-0">
+          <div ref={categoryWrapRef} className="relative w-64 shrink-0">
             <button
               onClick={toggleCategoryMenu}
-              className="w-full h-12 bg-primary text-white flex items-center justify-between px-4 font-bold uppercase text-xs tracking-wider hover:bg-dark transition-colors focus:outline-none"
+              className="w-full h-12 bg-primary text-white flex items-center justify-between px-4 font-bold uppercase text-xs tracking-wider hover:bg-dark transition-colors focus:outline-none cursor-pointer"
+              aria-expanded={isCategoryMenuOpen}
+              aria-label="Toggle All Categories Menu"
             >
               <div className="flex items-center gap-2.5">
                 <Menu size={18} />
@@ -85,7 +122,7 @@ export const NavigationBar: React.FC = () => {
             </button>
 
             {/* Category Dropdown List */}
-            {(isCategoryMenuOpen || (isHomePage && !isSticky)) && (
+            {isCategoryMenuOpen && (
               <div
                 onMouseLeave={() => setActiveMegaCategory(null)}
                 className="absolute top-full left-0 w-64 bg-surface border border-surface-border border-t-0 shadow-dropdown z-50 animate-fadeIn"
@@ -101,6 +138,12 @@ export const NavigationBar: React.FC = () => {
                       >
                         <Link
                           href={`/shop?category=${category.slug}`}
+                          onClick={() => {
+                            if (!isHomePage || isSticky) {
+                              setCategoryMenuOpen(false);
+                              setActiveMegaCategory(null);
+                            }
+                          }}
                           className="flex items-center justify-between px-4 py-3 hover:bg-surface-gray hover:text-primary transition-colors"
                         >
                           <div className="flex items-center gap-3">
@@ -126,6 +169,10 @@ export const NavigationBar: React.FC = () => {
                                   <li key={sub.id}>
                                     <Link
                                       href={`/shop?category=${category.slug}&sub=${sub.slug}`}
+                                      onClick={() => {
+                                        setCategoryMenuOpen(false);
+                                        setActiveMegaCategory(null);
+                                      }}
                                       className="text-dark-muted hover:text-primary transition-colors block"
                                     >
                                       {sub.name}
@@ -144,6 +191,10 @@ export const NavigationBar: React.FC = () => {
                               </div>
                               <Link
                                 href="/shop"
+                                onClick={() => {
+                                  setCategoryMenuOpen(false);
+                                  setActiveMegaCategory(null);
+                                }}
                                 className="inline-block mt-4 text-xs font-bold uppercase text-primary hover:underline"
                               >
                                 Browse Deals →

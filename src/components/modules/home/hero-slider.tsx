@@ -85,55 +85,53 @@ export const HeroSlider: React.FC = () => {
   }, [emblaApi, onSelect]);
 
   return (
-    <div className="relative overflow-hidden bg-surface-gray group">
+    <div className="relative overflow-hidden bg-surface-gray group border border-surface-border shadow-sm">
       <div ref={emblaRef} className="overflow-hidden">
         <div className="flex">
           {HERO_SLIDES.map((slide, index) => (
             <div key={slide.id} className="relative flex-[0_0_100%] min-w-0">
-              <div className="relative h-[360px] sm:h-[420px] md:h-[480px] lg:h-[520px] w-full flex items-center">
+              <div className="relative h-[280px] sm:h-[350px] lg:h-[424px] w-full flex items-center">
                 {/* Background Image with optimized Next.js Image */}
                 <Image
                   src={slide.image}
                   alt={slide.title}
                   fill
                   priority={index === 0}
-                  sizes="100vw"
+                  sizes="(max-width: 1024px) 100vw, 930px"
                   className="object-cover object-center"
                 />
 
                 {/* Soft gradient overlay for text legibility */}
-                <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-transparent" />
 
                 {/* Slide Content */}
-                <div className="container mx-auto px-6 sm:px-12 relative z-10">
-                  <div className="max-w-xl text-white space-y-4">
-                    <span className="inline-block px-3 py-1 bg-accent text-dark font-black uppercase text-[11px] tracking-widest shadow-sm">
-                      {slide.badge}
-                    </span>
+                <div className="relative z-10 px-6 sm:px-10 max-w-lg space-y-3 sm:space-y-4">
+                  <span className="inline-block px-3 py-1 bg-accent text-dark font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-sm">
+                    {slide.badge}
+                  </span>
 
-                    <h2 className="text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-white leading-tight">
-                      {slide.title}
-                    </h2>
+                  <h2 className="text-xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-white leading-tight">
+                    {slide.title}
+                  </h2>
 
-                    <p className="text-xs sm:text-sm text-gray-200 line-clamp-2 sm:line-clamp-none max-w-md">
-                      {slide.subtitle}
-                    </p>
+                  <p className="text-xs sm:text-sm text-gray-200 line-clamp-2 max-w-md">
+                    {slide.subtitle}
+                  </p>
 
-                    {slide.priceNote && (
-                      <div className="text-sm font-bold text-accent uppercase tracking-wider">
-                        {slide.priceNote}
-                      </div>
-                    )}
-
-                    <div className="pt-2">
-                      <Link
-                        href={slide.link}
-                        className="sqr-btn flex items-center gap-2 hover:bg-white hover:text-dark transition-colors inline-flex"
-                      >
-                        <span>{slide.buttonText}</span>
-                        <ArrowRight size={14} />
-                      </Link>
+                  {slide.priceNote && (
+                    <div className="text-xs sm:text-sm font-bold text-accent uppercase tracking-wider">
+                      {slide.priceNote}
                     </div>
+                  )}
+
+                  <div className="pt-1 sm:pt-2">
+                    <Link
+                      href={slide.link}
+                      className="sqr-btn flex items-center gap-2 hover:bg-white hover:text-dark transition-colors inline-flex"
+                    >
+                      <span>{slide.buttonText}</span>
+                      <ArrowRight size={14} />
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -145,29 +143,29 @@ export const HeroSlider: React.FC = () => {
       {/* Navigation Arrows */}
       <button
         onClick={scrollPrev}
-        className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/40 hover:bg-primary text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 focus:outline-none z-20"
+        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-black/40 hover:bg-primary text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 focus:outline-none z-20"
         aria-label="Previous slide"
       >
-        <ChevronLeft size={20} />
+        <ChevronLeft size={18} />
       </button>
 
       <button
         onClick={scrollNext}
-        className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/40 hover:bg-primary text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 focus:outline-none z-20"
+        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-black/40 hover:bg-primary text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 focus:outline-none z-20"
         aria-label="Next slide"
       >
-        <ChevronRight size={20} />
+        <ChevronRight size={18} />
       </button>
 
       {/* Pagination Dots */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
         {HERO_SLIDES.map((_, idx) => (
           <button
             key={idx}
             onClick={() => scrollTo(idx)}
             className={cn(
-              'h-2.5 transition-all rounded-full focus:outline-none',
-              selectedIndex === idx ? 'w-8 bg-primary' : 'w-2.5 bg-white/60 hover:bg-white'
+              'h-2 transition-all rounded-full focus:outline-none',
+              selectedIndex === idx ? 'w-6 bg-primary' : 'w-2 bg-white/60 hover:bg-white'
             )}
             aria-label={`Go to slide ${idx + 1}`}
           />

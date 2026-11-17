@@ -4,7 +4,11 @@
 
 @layer base {
   :root {
-    --primary: #d8373e;
+    --color-primary-rgb: 216 55 62;
+    --color-primary-hover-rgb: 192 45 52;
+    --color-primary-light-rgb: 253 232 233;
+    --color-primary-dark-rgb: 179 34 41;
+    --primary: rgb(var(--color-primary-rgb));
     --accent: #fedc19;
     --dark: #222222;
   }
@@ -41,6 +45,13 @@
   .section-title h3::after {
     content: '';
     @apply absolute left-0 -bottom-[13px] w-12 h-[2px] bg-primary;
+  }
+}
+
+@layer utilities {
+  /* Strict 1200px max-width container matching Galio Template */
+  .container {
+    max-width: 1200px !important;
   }
 }
 

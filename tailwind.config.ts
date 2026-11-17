@@ -10,27 +10,26 @@ const config: Config = {
     container: {
       center: true,
       padding: {
-        DEFAULT: '1rem',
-        sm: '1rem',
-        lg: '1.25rem',
-        xl: '1.5rem',
-        '2xl': '2rem',
+        DEFAULT: '15px',
+        sm: '15px',
+        md: '15px',
+        lg: '15px',
+        xl: '15px',
       },
       screens: {
-        sm: '640px',
+        sm: '576px',
         md: '768px',
         lg: '992px',
         xl: '1200px',
-        '2xl': '1400px',
       },
     },
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#d8373e', // Galio Signature Red / Crimson
-          hover: '#c02d34',
-          light: '#fde8e9',
-          dark: '#b32229',
+          DEFAULT: 'rgb(var(--color-primary-rgb, 216 55 62) / <alpha-value>)',
+          hover: 'rgb(var(--color-primary-hover-rgb, 192 45 52) / <alpha-value>)',
+          light: 'rgb(var(--color-primary-light-rgb, 253 232 233) / <alpha-value>)',
+          dark: 'rgb(var(--color-primary-dark-rgb, 179 34 41) / <alpha-value>)',
         },
         accent: {
           DEFAULT: '#fedc19', // Galio Golden Yellow badge & highlight

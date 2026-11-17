@@ -15,15 +15,28 @@ import { QuickViewModal } from '@/components/modules/product';
 import { MOCK_PRODUCTS, MOCK_VENDORS } from '@/data/mock-data';
 import { RatingStars } from '@/components/ui';
 import { Clock, Truck, RotateCcw, ShieldCheck, ArrowRight, Store } from 'lucide-react';
+import { useUIStore } from '@/store/ui-store';
+import { cn } from '@/lib/utils';
 
 export default function StorefrontHomePage() {
+  const isCategoryMenuOpen = useUIStore((state) => state.isCategoryMenuOpen);
+
   return (
-    <div className="bg-surface-gray pb-12 space-y-8">
-      {/* 1. Hero Main Slider */}
-      <HeroSlider />
+    <div className="bg-surface-gray pb-12">
+      {/* 1. Hero Area (Constrained within 1200px container, smoothly shifts when category menu is toggled) */}
+      <div className="container mx-auto px-4 pt-4 sm:pt-6">
+        <div
+          className={cn(
+            'transition-all duration-300',
+            isCategoryMenuOpen ? 'lg:ml-[272px]' : 'lg:ml-0'
+          )}
+        >
+          <HeroSlider />
+        </div>
+      </div>
 
       {/* Main Content Container */}
-      <div className="container mx-auto px-4 space-y-8">
+      <div className="container mx-auto px-4 space-y-8 mt-6 sm:mt-8">
         {/* 2. Galio Shipping & Support Highlights Ribbon */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-surface p-6 border border-surface-border flex items-center gap-4 hover:border-primary transition-colors group">
