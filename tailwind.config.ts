@@ -1,0 +1,74 @@
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  theme: {
+    container: {
+      center: true,
+      padding: {
+        DEFAULT: '1rem',
+        sm: '1rem',
+        lg: '1.25rem',
+        xl: '1.5rem',
+        '2xl': '2rem',
+      },
+      screens: {
+        sm: '640px',
+        md: '768px',
+        lg: '992px',
+        xl: '1200px',
+        '2xl': '1400px',
+      },
+    },
+    extend: {
+      colors: {
+        primary: {
+          DEFAULT: '#d8373e', // Galio Signature Red / Crimson
+          hover: '#c02d34',
+          light: '#fde8e9',
+          dark: '#b32229',
+        },
+        accent: {
+          DEFAULT: '#fedc19', // Galio Golden Yellow badge & highlight
+          hover: '#e5c613',
+          dark: '#cca604',
+        },
+        dark: {
+          DEFAULT: '#222222', // Headings, bold dark elements
+          muted: '#404040',   // Base body text color
+          light: '#666666',   // Meta text, breadcrumbs, muted labels
+        },
+        surface: {
+          DEFAULT: '#ffffff',
+          gray: '#f4f4f4',    // Galio bg-gray section backgrounds
+          light: '#f8f8f8',   // Subtle card backgrounds
+          border: '#e5e5e5',  // Border color
+        },
+      },
+      fontFamily: {
+        sans: ['var(--font-open-sans)', 'Open Sans', 'sans-serif'],
+      },
+      boxShadow: {
+        card: '0 2px 8px rgba(0, 0, 0, 0.08)',
+        dropdown: '0 6px 12px rgba(0, 0, 0, 0.12)',
+        modal: '0 10px 30px rgba(0, 0, 0, 0.25)',
+      },
+      keyframes: {
+        fadeIn: {
+          from: { opacity: '0', transform: 'translateY(6px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        fadeIn: 'fadeIn 0.2s ease-out forwards',
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;

@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primary: #d8373e;
+    --accent: #fedc19;
+    --dark: #222222;
+  }
+
+  body {
+    @apply font-sans text-dark-muted bg-surface text-sm antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-dark font-semibold tracking-tight;
+  }
+}
+
+@layer components {
+  /* Galio signature square button */
+  .sqr-btn {
+    @apply inline-flex items-center justify-center px-6 py-2.5 bg-primary text-white text-xs font-semibold uppercase tracking-wider transition-all duration-300 hover:bg-dark hover:text-white rounded-none;
+  }
+
+  /* Outline square button */
+  .sqr-btn-outline {
+    @apply inline-flex items-center justify-center px-6 py-2.5 border border-dark text-dark text-xs font-semibold uppercase tracking-wider transition-all duration-300 hover:bg-primary hover:border-primary hover:text-white rounded-none;
+  }
+
+  /* Section Title with double border matching Galio */
+  .section-title {
+    @apply relative border-b border-surface-border pb-3 mb-6 flex items-center justify-between;
+  }
+
+  .section-title h3 {
+    @apply text-lg font-bold uppercase tracking-wide text-dark relative inline-block;
+  }
+
+  .section-title h3::after {
+    content: '';
+    @apply absolute left-0 -bottom-[13px] w-12 h-[2px] bg-primary;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
