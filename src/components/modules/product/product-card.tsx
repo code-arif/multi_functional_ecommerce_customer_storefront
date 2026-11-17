@@ -9,6 +9,8 @@ import { RatingStars } from '@/components/ui';
 import { formatPrice, cn } from '@/lib/utils';
 import { useCartStore } from '@/store/cart-store';
 import { useQuickViewStore } from '@/store/quickview-store';
+import { useWishlistStore } from '@/store/wishlist-store';
+import { useCompareStore } from '@/store/compare-store';
 
 export interface ProductCardProps {
   product: Product;
@@ -22,8 +24,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   layout = 'grid',
 }) => {
   const [isHovered, setIsHovered] = React.useState(false);
+  const [notification, setNotification] = React.useState<string | null>(null);
+
   const addItem = useCartStore((state) => state.addItem);
   const openQuickView = useQuickViewStore((state) => state.openQuickView);
+  const { toggleItem: toggleWishlist, isInWishlist } = useWishlistStore();
+  const { addItem: addToCompare } = useCompareStore();
+
+  const isWishlisted = isInWishlist(product.id);
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    toggleWishlist(product);
+    showNotice(isWishlisted ? 'Removed from Wishlist' : 'Added to Wishlist');
+  };
+
+  const handleCompare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const res = addToCompare(product);
+    showNotice(res.message);
+  };
+
+  const showNotice = (msg: string) => {
+    setNotification(msg);
+    setTimeout(() => setNotification(null), 2000);
+  };
 
   const primaryImage = product.images[0] || '/images/product/product-img1.jpg';
   const secondaryImage = product.images[1] || primaryImage;
@@ -187,12 +212,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <Eye size={14} />
             </button>
             <button
-              className="w-8 h-8 bg-surface hover:bg-primary hover:text-white text-dark flex items-center justify-center shadow-md transition-colors"
-              title="Add to Wishlist"
+              onClick={handleWishlist}
+              className={cn(
+                'w-8 h-8 bg-surface hover:bg-primary hover:text-white flex items-center justify-center shadow-md transition-colors',
+                isWishlisted ? 'text-primary' : 'text-dark'
+              )}
+              title={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
             >
-              <Heart size={14} />
+              <Heart size={14} className={isWishlisted ? 'fill-primary' : ''} />
             </button>
             <button
+              onClick={handleCompare}
               className="w-8 h-8 bg-surface hover:bg-primary hover:text-white text-dark flex items-center justify-center shadow-md transition-colors"
               title="Compare"
             >
@@ -200,6 +230,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Temporary floating toast notification */}
+        {notification && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 bg-dark text-white text-[10px] font-bold px-2.5 py-1 whitespace-nowrap shadow-lg animate-fadeIn pointer-events-none">
+            {notification}
+          </div>
+        )}
 
         {/* Category Label */}
         <div className="text-[11px] text-dark-light uppercase font-semibold mb-1">

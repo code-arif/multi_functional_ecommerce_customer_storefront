@@ -5,21 +5,32 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { CartItem, Product, ProductVariation, VendorCartGroup } from '@/types';
 import { MOCK_PRODUCTS } from '@/data/mock-data';
 
+export interface AppliedCoupon {
+  code: string;
+  type: 'percent' | 'fixed';
+  value: number;
+}
+
 interface CartState {
   items: CartItem[];
+  appliedCoupon: AppliedCoupon | null;
   addItem: (product: Product, quantity?: number, variation?: ProductVariation) => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
+  applyCoupon: (code: string) => { success: boolean; message: string };
+  removeCoupon: () => void;
   clearCart: () => void;
   getTotalItems: () => number;
   getSubtotal: () => number;
+  getDiscount: () => number;
+  getShippingTotal: () => number;
+  getGrandTotal: () => number;
   getItemsByVendor: () => VendorCartGroup[];
 }
 
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
-      // Seed with initial sample products for initial presentation matching Galio
       items: [
         {
           id: `${MOCK_PRODUCTS[0].id}`,
@@ -31,11 +42,12 @@ export const useCartStore = create<CartState>()(
         {
           id: `${MOCK_PRODUCTS[1].id}`,
           product: MOCK_PRODUCTS[1],
-          quantity: 1,
+          quantity: 2,
           unitPrice: MOCK_PRODUCTS[1].price,
-          subtotal: MOCK_PRODUCTS[1].price,
+          subtotal: MOCK_PRODUCTS[1].price * 2,
         },
       ],
+      appliedCoupon: null,
 
       addItem: (product: Product, quantity = 1, variation?: ProductVariation) => {
         const itemId = variation ? `${product.id}-${variation.id}` : product.id;
@@ -90,7 +102,26 @@ export const useCartStore = create<CartState>()(
         });
       },
 
-      clearCart: () => set({ items: [] }),
+      applyCoupon: (code: string) => {
+        const cleanCode = code.trim().toUpperCase();
+        if (cleanCode === 'ZSHOP10') {
+          set({ appliedCoupon: { code: 'ZSHOP10', type: 'percent', value: 10 } });
+          return { success: true, message: 'Coupon "ZSHOP10" applied! (10% Off)' };
+        }
+        if (cleanCode === 'SAVE20') {
+          set({ appliedCoupon: { code: 'SAVE20', type: 'fixed', value: 20 } });
+          return { success: true, message: 'Coupon "SAVE20" applied! ($20 Off)' };
+        }
+        if (cleanCode === 'BLACKFRIDAY') {
+          set({ appliedCoupon: { code: 'BLACKFRIDAY', type: 'percent', value: 15 } });
+          return { success: true, message: 'Coupon "BLACKFRIDAY" applied! (15% Off)' };
+        }
+        return { success: false, message: 'Invalid coupon code. Try ZSHOP10 or SAVE20' };
+      },
+
+      removeCoupon: () => set({ appliedCoupon: null }),
+
+      clearCart: () => set({ items: [], appliedCoupon: null }),
 
       getTotalItems: () => {
         return get().items.reduce((total, item) => total + item.quantity, 0);
@@ -98,6 +129,31 @@ export const useCartStore = create<CartState>()(
 
       getSubtotal: () => {
         return get().items.reduce((sum, item) => sum + item.subtotal, 0);
+      },
+
+      getDiscount: () => {
+        const subtotal = get().getSubtotal();
+        const coupon = get().appliedCoupon;
+        if (!coupon) return 0;
+        if (coupon.type === 'percent') {
+          return (subtotal * coupon.value) / 100;
+        }
+        return Math.min(subtotal, coupon.value);
+      },
+
+      getShippingTotal: () => {
+        const vendorGroups = get().getItemsByVendor();
+        // Base shipping fee is $15 per vendor, free if vendor subtotal > $300
+        return vendorGroups.reduce((acc, group) => {
+          return acc + (group.subtotal > 300 ? 0 : group.shippingFee);
+        }, 0);
+      },
+
+      getGrandTotal: () => {
+        const subtotal = get().getSubtotal();
+        const discount = get().getDiscount();
+        const shipping = get().getShippingTotal();
+        return Math.max(0, subtotal - discount + shipping);
       },
 
       getItemsByVendor: () => {
@@ -109,7 +165,7 @@ export const useCartStore = create<CartState>()(
               vendor,
               items: [],
               subtotal: 0,
-              shippingFee: 15.0, // base vendor shipping estimate
+              shippingFee: 15.0,
             };
           }
           groups[vendor.id].items.push(item);

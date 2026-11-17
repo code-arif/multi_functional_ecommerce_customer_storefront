@@ -226,8 +226,8 @@ Tokens      Nav System  Cards       Filters     Vendors     Cart Flow   Auth & A
 | **Phase 2** | Home Page Engine, Product Card & Carousels | ✅ **Completed** | Day 3 |
 | **Phase 3** | Catalog, Search, Sidebar Filters & View Modes | ✅ **Completed** | Day 4 |
 | **Phase 4** | Product Details (Variations) & Vendor Storefronts | ✅ **Completed** | Day 5 |
-| **Phase 5** | Multi-Vendor Cart, Wishlist & Compare State Stores | ⏳ **Next Up** | Day 6 |
-| **Phase 6** | Checkout Engine, Customer Account & Auth | ⏸️ Queued | Day 7 |
+| **Phase 5** | Multi-Vendor Cart, Wishlist & Compare State Stores | ✅ **Completed** | Day 6 |
+| **Phase 6** | Checkout Engine, Customer Account & Auth | ⏳ **Next Up** | Day 7 |
 | **Phase 7** | Content Pages, Cross-Device Polish & Production Audit | ⏸️ Queued | Day 8 |
 
 ---
