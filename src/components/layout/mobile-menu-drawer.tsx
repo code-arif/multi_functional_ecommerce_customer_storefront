@@ -16,6 +16,7 @@ import {
 import { useUIStore } from '@/store/ui-store';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { cn } from '@/lib/utils';
+import { Logo } from '@/components/ui';
 
 export const MobileMenuDrawer: React.FC = () => {
   const pathname = usePathname();
@@ -61,7 +62,9 @@ export const MobileMenuDrawer: React.FC = () => {
       <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-surface shadow-2xl flex flex-col z-50 animate-fadeIn">
         {/* Drawer Header */}
         <div className="p-4 bg-dark text-white flex items-center justify-between">
-          <span className="font-bold uppercase tracking-wider text-xs">Navigation Menu</span>
+          <Link href="/" onClick={closeMobileMenu} aria-label="Z-SHOP Home">
+            <Logo variant="light" />
+          </Link>
           <button
             onClick={closeMobileMenu}
             className="p-1 text-white hover:text-primary transition-colors focus:outline-none"

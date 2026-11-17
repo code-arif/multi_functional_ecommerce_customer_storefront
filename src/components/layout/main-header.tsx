@@ -18,6 +18,7 @@ import { useCartStore } from '@/store/cart-store';
 import { useUIStore } from '@/store/ui-store';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { formatPrice } from '@/lib/utils';
+import { Logo } from '@/components/ui';
 
 export const MainHeader: React.FC = () => {
   const router = useRouter();
@@ -55,17 +56,8 @@ export const MainHeader: React.FC = () => {
               <Menu size={24} />
             </button>
 
-            <Link href="/" className="shrink-0 flex items-center gap-2">
-              <div className="relative w-36 h-10 md:w-44 md:h-12">
-                <Image
-                  src="/images/logo/logo.png"
-                  alt="Z-SHOP Logo"
-                  fill
-                  sizes="180px"
-                  className="object-contain"
-                  priority
-                />
-              </div>
+            <Link href="/" className="shrink-0 flex items-center" aria-label="Z-SHOP Home">
+              <Logo />
             </Link>
           </div>
 

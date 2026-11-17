@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" width="200" height="48" fill="none">
+  <defs>
+    <linearGradient id="zGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e63946" />
+      <stop offset="100%" stop-color="#b32229" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe066" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.15" />
+    </filter>
+  </defs>
+
+  <!-- Brand Emblem (Z Badge) -->
+  <g transform="translate(4, 4)">
+    <!-- Rounded Diamond / Shield Base -->
+    <rect x="0" y="0" width="40" height="40" rx="8" fill="url(#zGrad)" filter="url(#shadow)" />
+    
+    <!-- Stylish Geometric Z -->
+    <path d="M12 12 H28 L15 28 H28" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    
+    <!-- Accent Sparkle / Golden Dot -->
+    <circle cx="28" cy="12" r="3" fill="url(#accentGrad)" />
+    <path d="M26 27 L30 25 L28 29 Z" fill="url(#accentGrad)" />
+  </g>
+
+  <!-- Typography: Z-SHOP -->
+  <g transform="translate(54, 30)">
+    <!-- Main Title -->
+    <text font-family="'Open Sans', -apple-system, sans-serif" font-weight="900" font-size="24" letter-spacing="-0.5">
+      <tspan fill="#d8373e">Z</tspan>
+      <tspan fill="#222222">-SHOP</tspan>
+    </text>
+  </g>
+
+  <!-- Tagline: MEGA STORE -->
+  <g transform="translate(56, 42)">
+    <text font-family="'Open Sans', -apple-system, sans-serif" font-weight="700" font-size="8.5" fill="#666666" letter-spacing="3.2">
+      MEGA STORE
+    </text>
+  </g>
+</svg>
