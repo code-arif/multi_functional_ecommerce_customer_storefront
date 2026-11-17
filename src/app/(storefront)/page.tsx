@@ -14,7 +14,7 @@ import {
 import { QuickViewModal } from '@/components/modules/product';
 import { MOCK_PRODUCTS, MOCK_VENDORS } from '@/data/mock-data';
 import { RatingStars } from '@/components/ui';
-import { Clock, Truck, RotateCcw, ShieldCheck, ArrowRight, Store } from 'lucide-react';
+import { ShieldCheck, ArrowRight, Store } from 'lucide-react';
 import { useUIStore } from '@/store/ui-store';
 import { cn } from '@/lib/utils';
 
@@ -37,40 +37,7 @@ export default function StorefrontHomePage() {
 
       {/* Main Content Container */}
       <div className="container mx-auto px-4 space-y-8 mt-6 sm:mt-8">
-        {/* 2. Galio Shipping & Support Highlights Ribbon */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-surface p-6 border border-surface-border flex items-center gap-4 hover:border-primary transition-colors group">
-            <div className="w-12 h-12 bg-surface-gray text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-              <Clock size={24} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold uppercase text-dark">Working Time</h4>
-              <p className="text-xs text-dark-light">Mon - Sun: 8.00 - 18.00</p>
-            </div>
-          </div>
-
-          <div className="bg-surface p-6 border border-surface-border flex items-center gap-4 hover:border-primary transition-colors group">
-            <div className="w-12 h-12 bg-surface-gray text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-              <Truck size={24} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold uppercase text-dark">Free Shipping</h4>
-              <p className="text-xs text-dark-light">On orders over $199.00</p>
-            </div>
-          </div>
-
-          <div className="bg-surface p-6 border border-surface-border flex items-center gap-4 hover:border-primary transition-colors group">
-            <div className="w-12 h-12 bg-surface-gray text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-              <RotateCcw size={24} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold uppercase text-dark">Money Back 100%</h4>
-              <p className="text-xs text-dark-light">Within 30 days after delivery</p>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Promotional Banner Grid */}
+        {/* 2. Promotional Banner Grid */}
         <BannerGrid />
 
         {/* 4. Hot Deals of the Week with Live Countdown */}
