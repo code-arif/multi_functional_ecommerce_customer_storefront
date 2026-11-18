@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCartStore } from '@/store/cart-store';
 import { formatPrice } from '@/lib/utils';
 import Swal from '@/lib/sweetalert';
+import { useVoucherStore } from '@/store/voucher-store';
 import {
   Home,
   ChevronRight,
@@ -15,6 +16,9 @@ import {
   Truck,
   ArrowRight,
   Lock,
+  Ticket,
+  Tag,
+  Check,
 } from 'lucide-react';
 
 export default function CheckoutPage() {
@@ -44,11 +48,39 @@ export default function CheckoutPage() {
     total: number;
   } | null>(null);
 
+  // Voucher Store Integration
+  const {
+    vouchers,
+    appliedVendorVouchers,
+    appliedPlatformVoucherId,
+    applyVendorVoucher,
+    applyPlatformVoucher,
+    calculateVendorDiscount,
+    calculatePlatformDiscount,
+    getVouchersForVendor,
+    getPlatformVouchers,
+    isCollected,
+    markVouchersAsUsed,
+  } = useVoucherStore();
+
   const vendorGroups = getItemsByVendor();
   const subtotal = getSubtotal();
-  const discount = getDiscount();
+  const cartCouponDiscount = getDiscount();
   const shipping = getShippingTotal();
-  const grandTotal = getGrandTotal();
+
+  // Compute vendor voucher savings per vendor
+  const vendorVoucherDiscounts = React.useMemo(() => {
+    const discounts: Record<string, number> = {};
+    vendorGroups.forEach((group) => {
+      discounts[group.vendor.id] = calculateVendorDiscount(group.vendor.id, group.subtotal);
+    });
+    return discounts;
+  }, [vendorGroups, calculateVendorDiscount, appliedVendorVouchers]);
+
+  const totalVendorVoucherDiscount = Object.values(vendorVoucherDiscounts).reduce((a, b) => a + b, 0);
+  const platformVoucherDiscount = calculatePlatformDiscount(subtotal);
+  const totalCombinedDiscount = cartCouponDiscount + totalVendorVoucherDiscount + platformVoucherDiscount;
+  const finalGrandTotal = Math.max(0, subtotal - totalCombinedDiscount + shipping);
 
   if (!mounted) {
     return (
@@ -74,7 +106,12 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
     setTimeout(() => {
       const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
-      setOrderComplete({ orderId, total: grandTotal });
+      const appliedVoucherIds = [
+        ...Object.values(appliedVendorVouchers),
+        ...(appliedPlatformVoucherId ? [appliedPlatformVoucherId] : []),
+      ];
+      markVouchersAsUsed(appliedVoucherIds);
+      setOrderComplete({ orderId, total: finalGrandTotal });
       clearCart();
       setIsSubmitting(false);
     }, 1500);
@@ -361,40 +398,80 @@ export default function CheckoutPage() {
 
                 {/* Multi-Vendor Items List */}
                 <div className="space-y-4">
-                  {vendorGroups.map((group) => (
-                    <div
-                      key={group.vendor.id}
-                      className="border border-surface-border p-3.5 bg-surface-gray/50 space-y-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between font-bold text-dark border-b border-surface-border pb-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <Store size={14} className="text-primary" />
-                          <span>{group.vendor.name}</span>
-                        </div>
-                        <span className="text-[11px] text-dark-light font-normal">
-                          Shipping: {group.subtotal > 300 ? 'FREE' : formatPrice(group.shippingFee)}
-                        </span>
-                      </div>
+                  {vendorGroups.map((group) => {
+                    const availableForVendor = getVouchersForVendor(group.vendor.id).filter((v) => isCollected(v.id));
+                    const selectedVoucherId = appliedVendorVouchers[group.vendor.id] || '';
+                    const discountVal = vendorVoucherDiscounts[group.vendor.id] || 0;
 
-                      <ul className="divide-y divide-surface-border/50">
-                        {group.items.map((item) => (
-                          <li key={item.id} className="py-2 flex items-center justify-between">
-                            <div className="pr-2">
-                              <span className="font-semibold text-dark block line-clamp-1">
-                                {item.product.title}
+                    return (
+                      <div
+                        key={group.vendor.id}
+                        className="border border-surface-border p-3.5 bg-surface-gray/50 space-y-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between font-bold text-dark border-b border-surface-border pb-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <Store size={14} className="text-primary" />
+                            <span>{group.vendor.name}</span>
+                          </div>
+                          <span className="text-[11px] text-dark-light font-normal">
+                            Shipping: {group.subtotal > 300 ? 'FREE' : formatPrice(group.shippingFee)}
+                          </span>
+                        </div>
+
+                        <ul className="divide-y divide-surface-border/50">
+                          {group.items.map((item) => (
+                            <li key={item.id} className="py-2 flex items-center justify-between">
+                              <div className="pr-2">
+                                <span className="font-semibold text-dark block line-clamp-1">
+                                  {item.product.title}
+                                </span>
+                                <span className="text-[11px] text-dark-light">
+                                  Qty: {item.quantity} × {formatPrice(item.unitPrice)}
+                                </span>
+                              </div>
+                              <span className="font-bold text-dark shrink-0">
+                                {formatPrice(item.subtotal)}
                               </span>
-                              <span className="text-[11px] text-dark-light">
-                                Qty: {item.quantity} × {formatPrice(item.unitPrice)}
-                              </span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        {/* Store Voucher Selector for this Vendor */}
+                        <div className="pt-2 border-t border-surface-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                          <div className="flex items-center gap-1.5 text-[11px] text-dark font-semibold">
+                            <Ticket size={12} className="text-primary" />
+                            <span>Store Voucher:</span>
+                          </div>
+
+                          {availableForVendor.length > 0 ? (
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={selectedVoucherId}
+                                onChange={(e) => applyVendorVoucher(group.vendor.id, e.target.value || null)}
+                                className="text-[11px] h-7 px-2 border border-surface-border bg-surface text-dark font-medium focus:border-primary focus:outline-none"
+                              >
+                                <option value="">No Store Voucher</option>
+                                {availableForVendor.map((v) => (
+                                  <option key={v.id} value={v.id}>
+                                    {v.code} - {v.discountType === 'fixed' ? `$${v.discountValue} OFF` : `${v.discountValue}% OFF`} (Min ${v.minSpend})
+                                  </option>
+                                ))}
+                              </select>
+                              {discountVal > 0 && (
+                                <span className="text-[11px] font-bold text-emerald-600 whitespace-nowrap">
+                                  -{formatPrice(discountVal)}
+                                </span>
+                              )}
                             </div>
-                            <span className="font-bold text-dark shrink-0">
-                              {formatPrice(item.subtotal)}
+                          ) : (
+                            <span className="text-[10px] text-dark-light italic">
+                              No store voucher collected
                             </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* Calculation breakdown */}
@@ -404,10 +481,24 @@ export default function CheckoutPage() {
                     <span className="font-semibold text-dark">{formatPrice(subtotal)}</span>
                   </div>
 
-                  {discount > 0 && (
+                  {cartCouponDiscount > 0 && (
                     <div className="flex justify-between text-emerald-600 font-semibold">
-                      <span>Coupon Discount:</span>
-                      <span>-{formatPrice(discount)}</span>
+                      <span>Cart Coupon Discount:</span>
+                      <span>-{formatPrice(cartCouponDiscount)}</span>
+                    </div>
+                  )}
+
+                  {totalVendorVoucherDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-semibold">
+                      <span>Store Vouchers Savings:</span>
+                      <span>-{formatPrice(totalVendorVoucherDiscount)}</span>
+                    </div>
+                  )}
+
+                  {platformVoucherDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-semibold">
+                      <span>Platform Voucher Savings:</span>
+                      <span>-{formatPrice(platformVoucherDiscount)}</span>
                     </div>
                   )}
 
@@ -418,10 +509,36 @@ export default function CheckoutPage() {
                     </span>
                   </div>
 
+                  {/* Platform Voucher Selector */}
+                  <div className="py-2 px-3 bg-surface-gray border border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 my-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-dark">
+                      <Ticket size={13} className="text-primary" />
+                      <span>Marketplace Platform Voucher:</span>
+                    </div>
+                    {getPlatformVouchers().filter((v) => isCollected(v.id)).length > 0 ? (
+                      <select
+                        value={appliedPlatformVoucherId || ''}
+                        onChange={(e) => applyPlatformVoucher(e.target.value || null)}
+                        className="text-[11px] h-7 px-2 border border-surface-border bg-surface text-dark font-medium focus:border-primary focus:outline-none"
+                      >
+                        <option value="">Select Platform Voucher</option>
+                        {getPlatformVouchers()
+                          .filter((v) => isCollected(v.id))
+                          .map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.code} - {v.discountType === 'fixed' ? `$${v.discountValue} OFF` : `${v.discountValue}% OFF`} (Min ${v.minSpend})
+                            </option>
+                          ))}
+                      </select>
+                    ) : (
+                      <span className="text-[10px] text-dark-light italic">None collected</span>
+                    )}
+                  </div>
+
                   <div className="flex justify-between text-base font-bold text-dark pt-2 border-t border-surface-border">
                     <span>Grand Total:</span>
                     <span className="text-primary text-xl font-black">
-                      {formatPrice(grandTotal)}
+                      {formatPrice(finalGrandTotal)}
                     </span>
                   </div>
                 </div>

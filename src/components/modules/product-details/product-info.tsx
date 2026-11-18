@@ -7,6 +7,7 @@ import { RatingStars, QuantityInput, Badge, Button } from '@/components/ui';
 import { formatPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cart-store';
 import { useChatStore } from '@/store/chat-store';
+import { VoucherStrip } from '@/components/modules/voucher';
 import {
   ShieldCheck,
   Heart,
@@ -108,6 +109,12 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({ product }) => {
       <p className="text-xs sm:text-sm text-dark-muted leading-relaxed">
         {product.shortDescription || product.description}
       </p>
+
+      {/* Store & Platform Vouchers Strip */}
+      <VoucherStrip
+        vendorId={product.vendor.id}
+        vendorName={product.vendor.name}
+      />
 
       {/* Multi-Vendor Seller Attribution Card */}
       <div className="p-4 bg-surface-gray border border-surface-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

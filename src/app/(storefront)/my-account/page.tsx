@@ -22,12 +22,15 @@ import {
   Phone,
   AlertCircle,
   MessageSquare,
+  Ticket,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { Modal } from '@/components/ui';
 import Swal, { confirmAlert, notifyAlert } from '@/lib/sweetalert';
 import { AccountMessagesTab } from '@/components/modules/chat';
 import { useChatStore } from '@/store/chat-store';
+import { useVoucherStore } from '@/store/voucher-store';
+import { VoucherCard } from '@/components/modules/voucher';
 
 interface OrderHistoryItem {
   id: string;
@@ -89,8 +92,8 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
   },
 ];
 
-type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'addresses' | 'details';
-const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'addresses', 'details'];
+type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'vouchers' | 'addresses' | 'details';
+const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'vouchers', 'addresses', 'details'];
 
 function MyAccountContent() {
   const router = useRouter();
@@ -115,6 +118,11 @@ function MyAccountContent() {
   const totalUnreadMessages = React.useMemo(() => {
     return Object.values(chatConversations).reduce((acc, c) => acc + (c.unreadCount || 0), 0);
   }, [chatConversations]);
+
+  // Voucher store sync
+  const { getCollectedVouchers } = useVoucherStore();
+  const userVouchers = getCollectedVouchers();
+  const [voucherFilter, setVoucherFilter] = React.useState<'all' | 'available' | 'used'>('available');
 
   // Address Modal state (for Add / Edit)
   const [isAddressModalOpen, setIsAddressModalOpen] = React.useState(false);
@@ -409,6 +417,27 @@ function MyAccountContent() {
 
               <button
                 type="button"
+                onClick={() => handleTabChange('vouchers')}
+                className={cn(
+                  'w-full flex items-center justify-between px-4 py-3 text-left transition-colors focus:outline-none',
+                  activeTab === 'vouchers'
+                    ? 'bg-surface-gray text-primary border-l-4 border-primary font-bold'
+                    : 'hover:bg-surface-gray hover:text-primary'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <Ticket size={15} />
+                  <span>Vouchers & Rewards</span>
+                </div>
+                {userVouchers.filter((v) => !v.isUsed).length > 0 && (
+                  <span className="bg-dark text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {userVouchers.filter((v) => !v.isUsed).length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleTabChange('addresses')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
@@ -628,7 +657,110 @@ function MyAccountContent() {
             {/* 4. Messages Tab (Seller Real-time Chat Management) */}
             {activeTab === 'messages' && <AccountMessagesTab />}
 
-            {/* 5. Addresses Tab (With Add / Edit / Delete Features) */}
+            {/* 5. Vouchers & Rewards Tab */}
+            {activeTab === 'vouchers' && (
+              <div className="space-y-5 animate-fadeIn">
+                <div className="border-b border-surface-border pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold uppercase tracking-wider text-dark leading-none flex items-center gap-2">
+                      <Ticket size={18} className="text-primary" />
+                      <span>My Vouchers & Store Coupons ({userVouchers.length})</span>
+                    </h2>
+                    <p className="text-xs text-dark-light mt-1">
+                      Collected platform coupons and exclusive seller discounts ready to apply at checkout.
+                    </p>
+                  </div>
+
+                  <Link
+                    href="/shop"
+                    className="sqr-btn-outline text-xs py-1.5 px-3 self-start sm:self-auto shrink-0 flex items-center gap-1 font-semibold"
+                  >
+                    <span>Browse Deals</span>
+                  </Link>
+                </div>
+
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-2 border-b border-surface-border pb-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setVoucherFilter('available')}
+                    className={`px-3 py-1.5 font-bold transition-colors ${
+                      voucherFilter === 'available'
+                        ? 'bg-dark text-white'
+                        : 'bg-surface-gray text-dark-light hover:text-dark'
+                    }`}
+                  >
+                    Available ({userVouchers.filter((v) => !v.isUsed).length})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setVoucherFilter('used')}
+                    className={`px-3 py-1.5 font-bold transition-colors ${
+                      voucherFilter === 'used'
+                        ? 'bg-dark text-white'
+                        : 'bg-surface-gray text-dark-light hover:text-dark'
+                    }`}
+                  >
+                    Used ({userVouchers.filter((v) => v.isUsed).length})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setVoucherFilter('all')}
+                    className={`px-3 py-1.5 font-bold transition-colors ${
+                      voucherFilter === 'all'
+                        ? 'bg-dark text-white'
+                        : 'bg-surface-gray text-dark-light hover:text-dark'
+                    }`}
+                  >
+                    All ({userVouchers.length})
+                  </button>
+                </div>
+
+                {/* Vouchers Grid */}
+                {(() => {
+                  const filtered = userVouchers.filter((v) => {
+                    if (voucherFilter === 'available') return !v.isUsed;
+                    if (voucherFilter === 'used') return v.isUsed;
+                    return true;
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="p-8 text-center bg-surface-gray border border-surface-border space-y-2">
+                        <Ticket size={28} className="mx-auto text-dark-light/50" />
+                        <h4 className="text-xs font-bold uppercase text-dark">
+                          No {voucherFilter} vouchers found
+                        </h4>
+                        <p className="text-[11px] text-dark-light max-w-xs mx-auto">
+                          Visit verified vendor stores or product detail pages to collect exclusive promotional discount vouchers.
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      {filtered.map((v) => (
+                        <VoucherCard
+                          key={v.id}
+                          voucher={v}
+                          showUseButton={!v.isUsed}
+                          onUse={() =>
+                            router.push(
+                              v.vendorSlug ? `/vendors/${v.vendorSlug}` : '/shop'
+                            )
+                          }
+                        />
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* 6. Addresses Tab (With Add / Edit / Delete Features) */}
             {activeTab === 'addresses' && (
               <div className="space-y-5 animate-fadeIn">
                 <div className="border-b border-surface-border pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

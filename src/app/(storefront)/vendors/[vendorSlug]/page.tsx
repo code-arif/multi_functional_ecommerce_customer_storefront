@@ -7,6 +7,7 @@ import { notFound, useParams } from 'next/navigation';
 import { MOCK_VENDORS, MOCK_PRODUCTS } from '@/data/mock-data';
 import { ProductCard, QuickViewModal } from '@/components/modules/product';
 import { RatingStars } from '@/components/ui';
+import { VoucherStrip } from '@/components/modules/voucher';
 import {
   ShieldCheck,
   MapPin,
@@ -166,6 +167,13 @@ export default function VendorStorefrontPage() {
             </div>
           </div>
         </div>
+
+        {/* Store Vouchers & Promotion Ribbon */}
+        <VoucherStrip
+          vendorId={vendor.id}
+          vendorName={vendor.name}
+          className="mb-6 shadow-xs"
+        />
 
         {/* Vendor Catalog Header */}
         <div className="bg-surface p-4 border border-surface-border mb-6 flex items-center justify-between gap-4 text-xs">
