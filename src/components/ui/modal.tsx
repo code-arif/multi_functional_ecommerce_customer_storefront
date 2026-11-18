@@ -25,29 +25,37 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-fadeIn" />
-        <DialogPrimitive.Content
-          className={cn(
-            'fixed left-[50%] top-[50%] z-50 max-h-[90vh] w-[95vw] max-w-4xl translate-x-[-50%] translate-y-[-50%] overflow-y-auto bg-surface p-6 shadow-modal duration-200 data-[state=open]:animate-fadeIn focus:outline-none',
-            className
-          )}
-        >
-          {title && (
-            <DialogPrimitive.Title className="text-lg font-bold text-dark uppercase mb-2">
-              {title}
-            </DialogPrimitive.Title>
-          )}
-          {description && (
-            <DialogPrimitive.Description className="text-xs text-dark-light mb-4">
-              {description}
-            </DialogPrimitive.Description>
-          )}
-          {children}
-          <DialogPrimitive.Close className="absolute right-4 top-4 p-1.5 text-dark-light hover:text-primary transition-colors focus:outline-none">
-            <X size={20} />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        </DialogPrimitive.Content>
+        {/* Full-screen Backdrop Overlay */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn" />
+
+        {/* Viewport wrapper centering the modal frame in the exact middle of the screen */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto pointer-events-none">
+          <DialogPrimitive.Content
+            className={cn(
+              'relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-surface p-6 sm:p-8 shadow-modal border border-surface-border pointer-events-auto focus:outline-none animate-fadeIn',
+              className
+            )}
+          >
+            {title && (
+              <DialogPrimitive.Title className="text-lg font-bold text-dark uppercase mb-2">
+                {title}
+              </DialogPrimitive.Title>
+            )}
+            {description && (
+              <DialogPrimitive.Description className="text-xs text-dark-light mb-4">
+                {description}
+              </DialogPrimitive.Description>
+            )}
+            {children}
+            <DialogPrimitive.Close
+              className="absolute right-4 top-4 w-8 h-8 rounded-full bg-surface-gray hover:bg-primary hover:text-white text-dark flex items-center justify-center transition-colors focus:outline-none shadow-sm"
+              aria-label="Close"
+            >
+              <X size={18} />
+              <span className="sr-only">Close</span>
+            </DialogPrimitive.Close>
+          </DialogPrimitive.Content>
+        </div>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );

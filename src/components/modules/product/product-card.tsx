@@ -3,14 +3,13 @@
 import * as React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Eye, Heart, RefreshCw, ShoppingBag, ShieldCheck } from 'lucide-react';
+import { Eye, Heart, ShoppingBag, ShieldCheck } from 'lucide-react';
 import { Product } from '@/types';
 import { RatingStars } from '@/components/ui';
 import { formatPrice, cn } from '@/lib/utils';
 import { useCartStore } from '@/store/cart-store';
 import { useQuickViewStore } from '@/store/quickview-store';
 import { useWishlistStore } from '@/store/wishlist-store';
-import { useCompareStore } from '@/store/compare-store';
 
 export interface ProductCardProps {
   product: Product;
@@ -29,7 +28,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const addItem = useCartStore((state) => state.addItem);
   const openQuickView = useQuickViewStore((state) => state.openQuickView);
   const { toggleItem: toggleWishlist, isInWishlist } = useWishlistStore();
-  const { addItem: addToCompare } = useCompareStore();
 
   const isWishlisted = isInWishlist(product.id);
 
@@ -39,10 +37,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     showNotice(isWishlisted ? 'Removed from Wishlist' : 'Added to Wishlist');
   };
 
-  const handleCompare = (e: React.MouseEvent) => {
+  const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
-    const res = addToCompare(product);
-    showNotice(res.message);
+    addItem(product, 1);
+    showNotice('Added to Cart');
   };
 
   const showNotice = (msg: string) => {
@@ -202,32 +200,64 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          {/* Action Links Overlay (Z-SHOP style: appears on image bottom on hover) */}
-          <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-auto">
-            <button
-              onClick={() => openQuickView(product)}
-              className="w-8 h-8 bg-surface hover:bg-primary hover:text-white text-dark flex items-center justify-center shadow-md transition-colors"
-              title="Quick View"
-            >
-              <Eye size={14} />
-            </button>
-            <button
-              onClick={handleWishlist}
-              className={cn(
-                'w-8 h-8 bg-surface hover:bg-primary hover:text-white flex items-center justify-center shadow-md transition-colors',
-                isWishlisted ? 'text-primary' : 'text-dark'
-              )}
-              title={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
-            >
-              <Heart size={14} className={isWishlisted ? 'fill-primary' : ''} />
-            </button>
-            <button
-              onClick={handleCompare}
-              className="w-8 h-8 bg-surface hover:bg-primary hover:text-white text-dark flex items-center justify-center shadow-md transition-colors"
-              title="Compare"
-            >
-              <RefreshCw size={14} />
-            </button>
+          {/* Action Links Overlay (Slides in from the right on hover, initial gray bg, tooltips) */}
+          <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300 ease-out z-20 pointer-events-auto">
+            {/* 1. Quick View (Eye) */}
+            <div className="relative group/btn">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openQuickView(product);
+                }}
+                className="w-8 h-8 bg-surface-gray hover:bg-primary text-dark hover:text-white border border-surface-border hover:border-primary flex items-center justify-center transition-colors shadow-sm focus:outline-none"
+                aria-label="Quick View"
+              >
+                <Eye size={14} />
+              </button>
+              {/* Tooltip */}
+              <div className="absolute right-full top-1/2 -translate-y-1/2 mr-2 px-2 py-1 bg-dark text-white text-[10px] font-semibold tracking-wide whitespace-nowrap shadow-md opacity-0 pointer-events-none group-hover/btn:opacity-100 transition-opacity duration-200 z-30">
+                Quick View
+                <div className="absolute left-full top-1/2 -translate-y-1/2 border-4 border-transparent border-l-dark" />
+              </div>
+            </div>
+
+            {/* 2. Wishlist (Heart) */}
+            <div className="relative group/btn">
+              <button
+                type="button"
+                onClick={handleWishlist}
+                className={cn(
+                  'w-8 h-8 bg-surface-gray hover:bg-primary text-dark hover:text-white border border-surface-border hover:border-primary flex items-center justify-center transition-colors shadow-sm focus:outline-none',
+                  isWishlisted ? 'text-primary' : 'text-dark'
+                )}
+                aria-label={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+              >
+                <Heart size={14} className={isWishlisted ? 'fill-primary text-primary' : ''} />
+              </button>
+              {/* Tooltip */}
+              <div className="absolute right-full top-1/2 -translate-y-1/2 mr-2 px-2 py-1 bg-dark text-white text-[10px] font-semibold tracking-wide whitespace-nowrap shadow-md opacity-0 pointer-events-none group-hover/btn:opacity-100 transition-opacity duration-200 z-30">
+                {isWishlisted ? 'Wishlisted' : 'Wishlist'}
+                <div className="absolute left-full top-1/2 -translate-y-1/2 border-4 border-transparent border-l-dark" />
+              </div>
+            </div>
+
+            {/* 3. Add to Cart (ShoppingBag) */}
+            <div className="relative group/btn">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="w-8 h-8 bg-surface-gray hover:bg-primary text-dark hover:text-white border border-surface-border hover:border-primary flex items-center justify-center transition-colors shadow-sm focus:outline-none"
+                aria-label="Add to Cart"
+              >
+                <ShoppingBag size={14} />
+              </button>
+              {/* Tooltip */}
+              <div className="absolute right-full top-1/2 -translate-y-1/2 mr-2 px-2 py-1 bg-dark text-white text-[10px] font-semibold tracking-wide whitespace-nowrap shadow-md opacity-0 pointer-events-none group-hover/btn:opacity-100 transition-opacity duration-200 z-30">
+                Add to Cart
+                <div className="absolute left-full top-1/2 -translate-y-1/2 border-4 border-transparent border-l-dark" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -283,13 +313,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          <button
-            onClick={() => addItem(product, 1)}
-            className="w-8 h-8 bg-surface-gray hover:bg-primary hover:text-white text-dark flex items-center justify-center transition-colors focus:outline-none"
-            title="Add to Cart"
-          >
-            <ShoppingBag size={14} />
-          </button>
+          <div className="relative group/btn">
+            <button
+              onClick={handleAddToCart}
+              className="w-8 h-8 bg-surface-gray hover:bg-primary hover:text-white text-dark border border-surface-border hover:border-primary flex items-center justify-center transition-colors focus:outline-none"
+              aria-label="Add to Cart"
+            >
+              <ShoppingBag size={14} />
+            </button>
+            <div className="absolute right-0 bottom-full mb-1.5 px-2 py-0.5 bg-dark text-white text-[10px] font-semibold whitespace-nowrap shadow-md opacity-0 pointer-events-none group-hover/btn:opacity-100 transition-opacity duration-200 z-30">
+              Add to Cart
+              <div className="absolute top-full right-2.5 border-4 border-transparent border-t-dark" />
+            </div>
+          </div>
         </div>
       </div>
     </div>

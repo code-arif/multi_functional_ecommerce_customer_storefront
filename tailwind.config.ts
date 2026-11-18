@@ -58,12 +58,17 @@ const config: Config = {
       },
       keyframes: {
         fadeIn: {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+        dropdownFadeIn: {
           from: { opacity: '0', transform: 'translateY(6px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
         fadeIn: 'fadeIn 0.2s ease-out forwards',
+        dropdownFadeIn: 'dropdownFadeIn 0.2s ease-out forwards',
       },
     },
   },
