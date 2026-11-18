@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DropdownSelect } from '@/components/ui';
 
 export interface ShopToolbarProps {
   totalResults: number;
@@ -80,26 +81,23 @@ export const ShopToolbar: React.FC<ShopToolbarProps> = ({
 
       {/* Right: Sort By Dropdown */}
       <div className="flex items-center gap-2">
-        <label htmlFor="sortby" className="text-dark font-semibold uppercase text-[11px] shrink-0">
+        <label className="text-dark font-semibold uppercase text-[11px] shrink-0">
           Sort By:
         </label>
-        <div className="relative">
-          <select
-            id="sortby"
-            value={sortBy}
-            onChange={(e) => onSortByChange(e.target.value)}
-            className="h-9 pl-3 pr-8 text-xs font-medium text-dark bg-surface-gray border border-surface-border focus:outline-none cursor-pointer appearance-none uppercase"
-          >
-            <option value="relevance">Relevance</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="rating">Top Rated</option>
-            <option value="newest">Newest Arrivals</option>
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-dark-muted">
-            <span className="text-[9px]">▼</span>
-          </div>
-        </div>
+        <DropdownSelect
+          value={sortBy}
+          onChange={onSortByChange}
+          options={[
+            { label: 'Relevance', value: 'relevance' },
+            { label: 'Price: Low to High', value: 'price-asc' },
+            { label: 'Price: High to Low', value: 'price-desc' },
+            { label: 'Top Rated', value: 'rating' },
+            { label: 'Newest Arrivals', value: 'newest' },
+          ]}
+          triggerClassName="h-9 px-3 w-44 bg-surface-gray border border-surface-border text-xs font-medium text-dark rounded-none"
+          contentClassName="min-w-[180px]"
+          ariaLabel="Sort products"
+        />
       </div>
     </div>
   );

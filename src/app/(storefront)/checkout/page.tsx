@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useCartStore } from '@/store/cart-store';
 import { formatPrice } from '@/lib/utils';
+import Swal from '@/lib/sweetalert';
 import {
   Home,
   ChevronRight,
@@ -60,7 +61,13 @@ export default function CheckoutPage() {
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreedTerms) {
-      alert('Please agree to the Terms & Conditions to place your order.');
+      Swal.fire({
+        icon: 'warning',
+        title: 'Terms & Conditions',
+        text: 'Please agree to the Terms & Conditions to place your order.',
+        confirmButtonColor: '#d8373e',
+        confirmButtonText: 'I Understand',
+      });
       return;
     }
 

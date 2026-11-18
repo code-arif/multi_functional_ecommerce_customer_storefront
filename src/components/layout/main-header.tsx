@@ -18,13 +18,24 @@ import { useCartStore } from '@/store/cart-store';
 import { useUIStore } from '@/store/ui-store';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { formatPrice } from '@/lib/utils';
-import { Logo } from '@/components/ui';
+import { Logo, DropdownSelect } from '@/components/ui';
 
 export const MainHeader: React.FC = () => {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [selectedCategory, setSelectedCategory] = React.useState('all');
   const [mounted, setMounted] = React.useState(false);
+
+  const categoryOptions = React.useMemo(
+    () => [
+      { label: 'All Categories', value: 'all' },
+      ...MOCK_CATEGORIES.map((cat) => ({
+        label: cat.name,
+        value: cat.slug,
+      })),
+    ],
+    []
+  );
 
   const { items, getTotalItems, getSubtotal, removeItem } = useCartStore();
   const { isMiniCartOpen, setMiniCartOpen, toggleMiniCart, openMobileMenu } = useUIStore();
@@ -70,23 +81,15 @@ export const MainHeader: React.FC = () => {
           {/* Center Searchbox (Desktop & Tablet) */}
           <div className="hidden lg:flex flex-1 max-w-xl mx-4">
             <form onSubmit={handleSearch} className="w-full flex items-center border-2 border-primary rounded-none bg-surface">
-              <div className="relative">
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="h-10 pl-3 pr-8 text-xs font-semibold text-dark bg-surface-gray border-r border-surface-border focus:outline-none cursor-pointer appearance-none uppercase"
-                >
-                  <option value="all">All Categories</option>
-                  {MOCK_CATEGORIES.map((cat) => (
-                    <option key={cat.id} value={cat.slug}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-dark-muted">
-                  <span className="text-[10px]">▼</span>
-                </div>
-              </div>
+              {/* Category Dropdown (Compact width, custom styled) */}
+              <DropdownSelect
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                options={categoryOptions}
+                triggerClassName="w-32 sm:w-36 h-10 shrink-0 bg-surface-gray border-r border-surface-border text-xs font-semibold text-dark rounded-none"
+                contentClassName="min-w-[210px]"
+                ariaLabel="Select search category"
+              />
 
               <input
                 type="text"

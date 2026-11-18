@@ -6,6 +6,7 @@ import {
   ProductGallery,
   ProductInfo,
   ProductTabsSection,
+  ProductQuestionsSection,
   RelatedProducts,
 } from '@/components/modules/product-details';
 import { QuickViewModal } from '@/components/modules/product';
@@ -123,6 +124,9 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
 
         {/* Product Tabs (Description, Specifications, Customer Reviews) */}
         <ProductTabsSection product={product} />
+
+        {/* Questions & Answers Section (Daraz Style) */}
+        <ProductQuestionsSection product={product} />
 
         {/* Related Products Carousel */}
         <RelatedProducts

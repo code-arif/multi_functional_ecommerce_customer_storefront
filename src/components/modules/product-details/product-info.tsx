@@ -58,12 +58,19 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({ product }) => {
           {product.title}
         </h1>
 
-        {/* Ratings & Reviews */}
-        <div className="flex items-center gap-3 pt-1">
+        {/* Ratings, Reviews & Questions */}
+        <div className="flex items-center gap-3 pt-1 flex-wrap">
           <RatingStars rating={product.rating} showNumber size={16} />
           <span className="text-xs text-dark-light">
-            ({product.reviewCount} customer reviews)
+            ({product.reviewCount} reviews)
           </span>
+          <span className="text-surface-border">|</span>
+          <a
+            href="#questions-answers"
+            className="text-xs text-primary hover:underline font-semibold flex items-center gap-1"
+          >
+            <span>Questions & Answers</span>
+          </a>
         </div>
       </div>
 

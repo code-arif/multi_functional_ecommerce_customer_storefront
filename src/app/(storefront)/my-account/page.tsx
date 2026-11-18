@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Home,
   ChevronRight,
@@ -12,11 +13,18 @@ import {
   Lock,
   LogOut,
   CheckCircle2,
-  PackageCheck,
   Eye,
+  Plus,
+  Pencil,
+  Trash2,
+  Check,
+  Building,
+  Phone,
+  AlertCircle,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { formatPrice } from '@/lib/utils';
+import { cn, formatPrice } from '@/lib/utils';
+import { Modal } from '@/components/ui';
+import Swal, { confirmAlert, notifyAlert } from '@/lib/sweetalert';
 
 interface OrderHistoryItem {
   id: string;
@@ -32,18 +40,272 @@ const MOCK_ORDERS: OrderHistoryItem[] = [
   { id: 'ORD-651209', date: 'Sep 15, 2026', status: 'Delivered', itemsCount: 3, total: 384.0 },
 ];
 
-export default function MyAccountPage() {
-  const [activeTab, setActiveTab] = React.useState<
-    'dashboard' | 'orders' | 'downloads' | 'addresses' | 'details'
-  >('dashboard');
+export interface UserAddress {
+  id: string;
+  title: string;
+  type: 'billing' | 'shipping' | 'home' | 'office' | 'other';
+  fullName: string;
+  phone: string;
+  street: string;
+  apartment?: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  country: string;
+  isDefault?: boolean;
+}
+
+const DEFAULT_ADDRESSES: UserAddress[] = [
+  {
+    id: 'addr-1',
+    title: 'Primary Billing Address',
+    type: 'billing',
+    fullName: 'Alex Thorne',
+    phone: '+1 (555) 012-3456',
+    street: '1234 Tech Blvd',
+    apartment: 'Apt 4B',
+    city: 'San Jose',
+    state: 'CA',
+    zipCode: '95112',
+    country: 'United States',
+    isDefault: true,
+  },
+  {
+    id: 'addr-2',
+    title: 'Primary Shipping Address',
+    type: 'shipping',
+    fullName: 'Alex Thorne',
+    phone: '+1 (555) 012-3456',
+    street: '1234 Tech Blvd',
+    apartment: 'Apt 4B',
+    city: 'San Jose',
+    state: 'CA',
+    zipCode: '95112',
+    country: 'United States',
+    isDefault: true,
+  },
+];
+
+type TabKey = 'dashboard' | 'orders' | 'downloads' | 'addresses' | 'details';
+const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'addresses', 'details'];
+
+function MyAccountContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Read tab from URL query params or fallback to 'dashboard'
+  const tabParam = searchParams.get('tab') as TabKey | null;
+  const activeTab: TabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : 'dashboard';
+
+  const handleTabChange = (tab: TabKey) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', tab);
+    router.push(`/my-account?${params.toString()}`, { scroll: false });
+  };
+
+  const [mounted, setMounted] = React.useState(false);
+  const [addresses, setAddresses] = React.useState<UserAddress[]>(DEFAULT_ADDRESSES);
+  const [addressNotice, setAddressNotice] = React.useState<string | null>(null);
+
+  // Address Modal state (for Add / Edit)
+  const [isAddressModalOpen, setIsAddressModalOpen] = React.useState(false);
+  const [editingAddress, setEditingAddress] = React.useState<UserAddress | null>(null);
+
+  // Form fields for Address
+  const [formTitle, setFormTitle] = React.useState('');
+  const [formType, setFormType] = React.useState<'billing' | 'shipping' | 'home' | 'office' | 'other'>('shipping');
+  const [formFullName, setFormFullName] = React.useState('');
+  const [formPhone, setFormPhone] = React.useState('');
+  const [formStreet, setFormStreet] = React.useState('');
+  const [formApartment, setFormApartment] = React.useState('');
+  const [formCity, setFormCity] = React.useState('');
+  const [formState, setFormState] = React.useState('');
+  const [formZipCode, setFormZipCode] = React.useState('');
+  const [formCountry, setFormCountry] = React.useState('United States');
+  const [formIsDefault, setFormIsDefault] = React.useState(false);
 
   const [savedSuccess, setSavedSuccess] = React.useState(false);
+
+  // Initialize and persist addresses in localStorage
+  React.useEffect(() => {
+    setMounted(true);
+    const saved = localStorage.getItem('zshop_user_addresses');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setAddresses(parsed);
+        }
+      } catch (e) {
+        // use default
+      }
+    }
+  }, []);
+
+  const saveAddresses = (newAddresses: UserAddress[]) => {
+    setAddresses(newAddresses);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('zshop_user_addresses', JSON.stringify(newAddresses));
+    }
+  };
+
+  const showAddressNotice = (msg: string) => {
+    setAddressNotice(msg);
+    setTimeout(() => setAddressNotice(null), 3500);
+  };
+
+  // Open modal for Adding new address
+  const handleOpenAddModal = () => {
+    setEditingAddress(null);
+    setFormTitle('New Address');
+    setFormType('shipping');
+    setFormFullName('');
+    setFormPhone('');
+    setFormStreet('');
+    setFormApartment('');
+    setFormCity('');
+    setFormState('');
+    setFormZipCode('');
+    setFormCountry('United States');
+    setFormIsDefault(false);
+    setIsAddressModalOpen(true);
+  };
+
+  // Open modal for Editing existing address
+  const handleOpenEditModal = (addr: UserAddress) => {
+    setEditingAddress(addr);
+    setFormTitle(addr.title);
+    setFormType(addr.type);
+    setFormFullName(addr.fullName);
+    setFormPhone(addr.phone);
+    setFormStreet(addr.street);
+    setFormApartment(addr.apartment || '');
+    setFormCity(addr.city);
+    setFormState(addr.state);
+    setFormZipCode(addr.zipCode);
+    setFormCountry(addr.country);
+    setFormIsDefault(Boolean(addr.isDefault));
+    setIsAddressModalOpen(true);
+  };
+
+  // Submit Add or Edit Address
+  const handleAddressSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (editingAddress) {
+      // Update existing address
+      const updated = addresses.map((addr) => {
+        if (addr.id === editingAddress.id) {
+          return {
+            ...addr,
+            title: formTitle.trim() || 'Saved Address',
+            type: formType,
+            fullName: formFullName.trim(),
+            phone: formPhone.trim(),
+            street: formStreet.trim(),
+            apartment: formApartment.trim() || undefined,
+            city: formCity.trim(),
+            state: formState.trim(),
+            zipCode: formZipCode.trim(),
+            country: formCountry.trim(),
+            isDefault: formIsDefault,
+          };
+        }
+        // If this one is set to default, unset other defaults of same type
+        if (formIsDefault && addr.type === formType) {
+          return { ...addr, isDefault: false };
+        }
+        return addr;
+      });
+
+      saveAddresses(updated);
+      showAddressNotice('Address updated successfully!');
+    } else {
+      // Create new address
+      const newAddr: UserAddress = {
+        id: `addr-${Date.now()}`,
+        title: formTitle.trim() || 'New Address',
+        type: formType,
+        fullName: formFullName.trim(),
+        phone: formPhone.trim(),
+        street: formStreet.trim(),
+        apartment: formApartment.trim() || undefined,
+        city: formCity.trim(),
+        state: formState.trim(),
+        zipCode: formZipCode.trim(),
+        country: formCountry.trim(),
+        isDefault: formIsDefault || addresses.length === 0,
+      };
+
+      const updated = formIsDefault
+        ? addresses.map((a) => (a.type === formType ? { ...a, isDefault: false } : a)).concat(newAddr)
+        : [...addresses, newAddr];
+
+      saveAddresses(updated);
+      showAddressNotice('New address added successfully!');
+    }
+
+    setIsAddressModalOpen(false);
+  };
+
+  // Delete address with SweetAlert2
+  const handleDeleteAddress = async (id: string) => {
+    if (addresses.length <= 1) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Cannot Delete Address',
+        text: 'You must have at least one saved address in your account.',
+        confirmButtonColor: '#d8373e',
+        confirmButtonText: 'Understood',
+      });
+      return;
+    }
+
+    const targetAddress = addresses.find((a) => a.id === id);
+    const title = targetAddress?.title || 'this address';
+
+    const result = await confirmAlert({
+      title: 'Delete Address?',
+      text: `Are you sure you want to remove "${title}"? This action cannot be undone.`,
+      confirmText: 'Yes, Delete',
+      cancelText: 'Cancel',
+      icon: 'warning',
+    });
+
+    if (result.isConfirmed) {
+      const filtered = addresses.filter((a) => a.id !== id);
+      saveAddresses(filtered);
+      showAddressNotice('Address removed.');
+      notifyAlert({
+        title: 'Deleted!',
+        text: `"${title}" has been removed.`,
+        icon: 'success',
+      });
+    }
+  };
+
+  // Set as default
+  const handleSetDefault = (id: string) => {
+    const target = addresses.find((a) => a.id === id);
+    if (!target) return;
+
+    const updated = addresses.map((a) => {
+      if (a.id === id) return { ...a, isDefault: true };
+      if (a.type === target.type) return { ...a, isDefault: false };
+      return a;
+    });
+
+    saveAddresses(updated);
+    showAddressNotice(`"${target.title}" set as default address.`);
+  };
 
   const handleProfileSave = (e: React.FormEvent) => {
     e.preventDefault();
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
+
+  const displayAddresses = mounted ? addresses : DEFAULT_ADDRESSES;
 
   return (
     <div className="bg-surface-gray pb-16">
@@ -57,13 +319,15 @@ export default function MyAccountPage() {
             </Link>
             <ChevronRight size={12} />
             <span className="text-dark font-semibold">My Account</span>
+            <ChevronRight size={12} />
+            <span className="text-primary font-bold capitalize">{activeTab}</span>
           </nav>
         </div>
       </div>
 
       <div className="container mx-auto px-4 pt-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* Left Tab Navigation Menu (Z-SHOP Style) */}
+          {/* Left Tab Navigation Menu (Synchronized with ?tab= query parameter) */}
           <div className="md:col-span-4 lg:col-span-3 bg-surface border border-surface-border shadow-sm overflow-hidden">
             <div className="p-4 bg-primary text-white font-bold uppercase text-xs tracking-wider flex items-center gap-2">
               <User size={16} />
@@ -72,7 +336,8 @@ export default function MyAccountPage() {
 
             <nav className="divide-y divide-surface-border text-xs font-semibold uppercase text-dark">
               <button
-                onClick={() => setActiveTab('dashboard')}
+                type="button"
+                onClick={() => handleTabChange('dashboard')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
                   activeTab === 'dashboard'
@@ -85,7 +350,8 @@ export default function MyAccountPage() {
               </button>
 
               <button
-                onClick={() => setActiveTab('orders')}
+                type="button"
+                onClick={() => handleTabChange('orders')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
                   activeTab === 'orders'
@@ -98,7 +364,8 @@ export default function MyAccountPage() {
               </button>
 
               <button
-                onClick={() => setActiveTab('downloads')}
+                type="button"
+                onClick={() => handleTabChange('downloads')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
                   activeTab === 'downloads'
@@ -111,7 +378,8 @@ export default function MyAccountPage() {
               </button>
 
               <button
-                onClick={() => setActiveTab('addresses')}
+                type="button"
+                onClick={() => handleTabChange('addresses')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
                   activeTab === 'addresses'
@@ -124,7 +392,8 @@ export default function MyAccountPage() {
               </button>
 
               <button
-                onClick={() => setActiveTab('details')}
+                type="button"
+                onClick={() => handleTabChange('details')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
                   activeTab === 'details'
@@ -168,16 +437,34 @@ export default function MyAccountPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                  <button
+                    onClick={() => handleTabChange('orders')}
+                    className="p-4 border border-surface-border bg-surface hover:border-primary text-center space-y-1 transition-colors group cursor-pointer"
+                  >
+                    <span className="text-[10px] uppercase font-bold text-dark-light group-hover:text-primary">
+                      Active Orders
+                    </span>
+                    <span className="text-2xl font-black text-primary block">
+                      {MOCK_ORDERS.length}
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTabChange('addresses')}
+                    className="p-4 border border-surface-border bg-surface hover:border-primary text-center space-y-1 transition-colors group cursor-pointer"
+                  >
+                    <span className="text-[10px] uppercase font-bold text-dark-light group-hover:text-primary">
+                      Saved Addresses
+                    </span>
+                    <span className="text-2xl font-black text-dark group-hover:text-primary block">
+                      {displayAddresses.length}
+                    </span>
+                  </button>
+
                   <div className="p-4 border border-surface-border bg-surface text-center space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-dark-light">Active Orders</span>
-                    <span className="text-2xl font-black text-primary block">3</span>
-                  </div>
-                  <div className="p-4 border border-surface-border bg-surface text-center space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-dark-light">Saved Addresses</span>
-                    <span className="text-2xl font-black text-dark block">2</span>
-                  </div>
-                  <div className="p-4 border border-surface-border bg-surface text-center space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-dark-light">Reward Points</span>
+                    <span className="text-[10px] uppercase font-bold text-dark-light">
+                      Reward Points
+                    </span>
                     <span className="text-2xl font-black text-accent block">240</span>
                   </div>
                 </div>
@@ -223,7 +510,15 @@ export default function MyAccountPage() {
                           </td>
                           <td className="p-3 text-center">
                             <button
-                              onClick={() => alert(`Showing invoice for ${order.id}`)}
+                              onClick={() =>
+                                Swal.fire({
+                                  title: `Invoice Details`,
+                                  html: `<p class="text-sm">Viewing invoice for <strong>${order.id}</strong></p><p class="text-xs text-gray-500 mt-2">Total Paid: ${formatPrice(order.total)} (${order.status})</p>`,
+                                  icon: 'info',
+                                  confirmButtonColor: '#d8373e',
+                                  confirmButtonText: 'Close',
+                                })
+                              }
                               className="sqr-btn-outline px-3 py-1 text-[10px] inline-flex items-center gap-1"
                             >
                               <Eye size={12} />
@@ -262,7 +557,14 @@ export default function MyAccountPage() {
                         <td className="p-3 text-dark-light">Nov 14, 2026</td>
                         <td className="p-3 text-center">
                           <button
-                            onClick={() => alert('Downloading invoice PDF...')}
+                            onClick={() =>
+                              notifyAlert({
+                                title: 'Invoice Download',
+                                text: 'Preparing PDF invoice for #ORD-894102...',
+                                icon: 'info',
+                                timer: 2500,
+                              })
+                            }
                             className="sqr-btn px-3 py-1 text-[10px] inline-flex items-center gap-1"
                           >
                             <Download size={12} />
@@ -276,39 +578,122 @@ export default function MyAccountPage() {
               </div>
             )}
 
-            {/* 4. Addresses Tab */}
+            {/* 4. Addresses Tab (With Add / Edit / Delete Features) */}
             {activeTab === 'addresses' && (
-              <div className="space-y-4 animate-fadeIn">
-                <h2 className="text-base font-bold uppercase tracking-wider text-dark border-b border-surface-border pb-3">
-                  Saved Addresses
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
-                  <div className="p-4 border border-surface-border bg-surface space-y-2">
-                    <h3 className="font-bold text-dark uppercase text-[11px] border-b border-surface-border pb-1">
-                      Billing Address
-                    </h3>
-                    <div className="text-dark-light leading-relaxed">
-                      <p className="font-bold text-dark">Alex Thorne</p>
-                      <p>1234 Tech Blvd, Apt 4B</p>
-                      <p>San Jose, CA 95112</p>
-                      <p>United States</p>
-                      <p className="mt-1">Phone: +1 (555) 012-3456</p>
-                    </div>
+              <div className="space-y-5 animate-fadeIn">
+                <div className="border-b border-surface-border pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold uppercase tracking-wider text-dark leading-none">
+                      Saved Addresses ({displayAddresses.length})
+                    </h2>
+                    <p className="text-xs text-dark-light mt-1">
+                      Manage your delivery destinations and billing information for faster checkout.
+                    </p>
                   </div>
 
-                  <div className="p-4 border border-surface-border bg-surface space-y-2">
-                    <h3 className="font-bold text-dark uppercase text-[11px] border-b border-surface-border pb-1">
-                      Shipping Address
-                    </h3>
-                    <div className="text-dark-light leading-relaxed">
-                      <p className="font-bold text-dark">Alex Thorne</p>
-                      <p>1234 Tech Blvd, Apt 4B</p>
-                      <p>San Jose, CA 95112</p>
-                      <p>United States</p>
-                      <p className="mt-1">Phone: +1 (555) 012-3456</p>
-                    </div>
+                  <button
+                    type="button"
+                    onClick={handleOpenAddModal}
+                    className="sqr-btn text-xs py-2 px-3.5 flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+                  >
+                    <Plus size={14} />
+                    <span>Add New Address</span>
+                  </button>
+                </div>
+
+                {/* Status notice */}
+                {addressNotice && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 animate-fadeIn shadow-sm">
+                    <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                    <span>{addressNotice}</span>
                   </div>
+                )}
+
+                {/* Addresses Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+                  {displayAddresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className={cn(
+                        'border p-4 bg-surface flex flex-col justify-between transition-all duration-200 relative group',
+                        addr.isDefault
+                          ? 'border-primary/80 shadow-sm'
+                          : 'border-surface-border hover:border-dark-light/50'
+                      )}
+                    >
+                      <div>
+                        {/* Top Badge & Title Row */}
+                        <div className="flex items-start justify-between gap-2 border-b border-surface-border pb-2.5 mb-2.5">
+                          <div>
+                            <span className="font-bold text-dark uppercase text-xs tracking-wider block">
+                              {addr.title}
+                            </span>
+                            <span className="text-[10px] text-dark-light capitalize font-medium">
+                              Type: {addr.type}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {addr.isDefault && (
+                              <span className="bg-primary text-white text-[10px] font-bold uppercase px-2 py-0.5">
+                                Default
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Address Details */}
+                        <div className="text-dark-muted leading-relaxed space-y-0.5 text-xs">
+                          <p className="font-bold text-dark text-[13px]">{addr.fullName}</p>
+                          <p>{addr.street}</p>
+                          {addr.apartment && <p>{addr.apartment}</p>}
+                          <p>
+                            {addr.city}, {addr.state} {addr.zipCode}
+                          </p>
+                          <p className="font-medium text-dark">{addr.country}</p>
+                          <p className="flex items-center gap-1 text-dark-light pt-1">
+                            <Phone size={11} />
+                            <span>{addr.phone}</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons Footer */}
+                      <div className="pt-3 mt-3 border-t border-surface-border flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(addr)}
+                            className="p-1.5 border border-surface-border bg-surface-gray hover:bg-primary hover:text-white hover:border-primary text-dark transition-colors flex items-center gap-1 text-[11px] font-semibold"
+                            title="Edit Address"
+                          >
+                            <Pencil size={12} />
+                            <span>Edit</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAddress(addr.id)}
+                            className="p-1.5 border border-surface-border bg-surface-gray hover:bg-rose-600 hover:text-white hover:border-rose-600 text-dark-light hover:text-white transition-colors flex items-center gap-1 text-[11px]"
+                            title="Delete Address"
+                          >
+                            <Trash2 size={12} />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+
+                        {!addr.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetDefault(addr.id)}
+                            className="text-[11px] font-semibold text-primary hover:underline"
+                          >
+                            Set as Default
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -410,6 +795,206 @@ export default function MyAccountPage() {
           </div>
         </div>
       </div>
+
+      {/* Add / Edit Address Modal */}
+      <Modal
+        open={isAddressModalOpen}
+        onOpenChange={setIsAddressModalOpen}
+        title={editingAddress ? 'Edit Address' : 'Add New Address'}
+      >
+        <form onSubmit={handleAddressSubmit} className="space-y-4 pt-1 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                Address Label / Title *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Home, Office, Billing"
+                value={formTitle}
+                onChange={(e) => setFormTitle(e.target.value)}
+                className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                Address Type *
+              </label>
+              <select
+                value={formType}
+                onChange={(e) => setFormType(e.target.value as any)}
+                className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface uppercase font-medium"
+              >
+                <option value="shipping">Shipping Address</option>
+                <option value="billing">Billing Address</option>
+                <option value="home">Home</option>
+                <option value="office">Office</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                Full Name (Recipient) *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="John Doe"
+                value={formFullName}
+                onChange={(e) => setFormFullName(e.target.value)}
+                className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                Phone Number *
+              </label>
+              <input
+                type="tel"
+                required
+                placeholder="+1 (555) 123-4567"
+                value={formPhone}
+                onChange={(e) => setFormPhone(e.target.value)}
+                className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+              Street Address *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="House #, Street name, Area"
+              value={formStreet}
+              onChange={(e) => setFormStreet(e.target.value)}
+              className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+              Apartment, Suite, Unit (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="Apt 4B, Floor 3"
+              value={formApartment}
+              onChange={(e) => setFormApartment(e.target.value)}
+              className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                City *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="City"
+                value={formCity}
+                onChange={(e) => setFormCity(e.target.value)}
+                className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                State / Division *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="State or Region"
+                value={formState}
+                onChange={(e) => setFormState(e.target.value)}
+                className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                Postal / Zip Code *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="12345"
+                value={formZipCode}
+                onChange={(e) => setFormZipCode(e.target.value)}
+                className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+              Country *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="United States, Bangladesh, etc."
+              value={formCountry}
+              onChange={(e) => setFormCountry(e.target.value)}
+              className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
+            />
+          </div>
+
+          <div className="pt-2">
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none text-dark">
+              <input
+                type="checkbox"
+                checked={formIsDefault}
+                onChange={(e) => setFormIsDefault(e.target.checked)}
+                className="accent-primary w-3.5 h-3.5 cursor-pointer"
+              />
+              <span className="font-semibold text-xs">Set as default {formType} address</span>
+            </label>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-surface-border">
+            <button
+              type="button"
+              onClick={() => setIsAddressModalOpen(false)}
+              className="sqr-btn-outline py-2 px-4 text-xs"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="sqr-btn py-2 px-5 text-xs flex items-center gap-1.5"
+            >
+              <Check size={14} />
+              <span>{editingAddress ? 'Update Address' : 'Save Address'}</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
+  );
+}
+
+export default function MyAccountPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="bg-surface-gray min-h-[400px] flex items-center justify-center text-xs text-dark-light">
+          Loading account details...
+        </div>
+      }
+    >
+      <MyAccountContent />
+    </React.Suspense>
   );
 }

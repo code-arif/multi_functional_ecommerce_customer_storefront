@@ -1,3 +1,5 @@
+@import 'sweetalert2/dist/sweetalert2.min.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -86,3 +88,52 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #999;
 }
+
+/* SweetAlert2 Theme Adjustments for Z-SHOP */
+.swal2-container {
+  z-index: 100000 !important;
+}
+
+.swal2-popup {
+  font-family: inherit !important;
+  border-radius: 4px !important;
+  padding: 1.75rem 1.5rem !important;
+}
+
+.swal2-title {
+  font-size: 1.125rem !important;
+  font-weight: 700 !important;
+  color: #222222 !important;
+}
+
+.swal2-html-container {
+  font-size: 0.875rem !important;
+  color: #666666 !important;
+  line-height: 1.5 !important;
+}
+
+.swal2-actions {
+  gap: 0.5rem !important;
+  margin-top: 1.25rem !important;
+}
+
+.swal2-styled.swal2-confirm {
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  border-radius: 2px !important;
+  padding: 0.625rem 1.25rem !important;
+  box-shadow: none !important;
+}
+
+.swal2-styled.swal2-cancel {
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  border-radius: 2px !important;
+  padding: 0.625rem 1.25rem !important;
+  box-shadow: none !important;
+}
+
