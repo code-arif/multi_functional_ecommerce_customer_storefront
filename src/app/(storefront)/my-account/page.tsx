@@ -21,10 +21,13 @@ import {
   Building,
   Phone,
   AlertCircle,
+  MessageSquare,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { Modal } from '@/components/ui';
 import Swal, { confirmAlert, notifyAlert } from '@/lib/sweetalert';
+import { AccountMessagesTab } from '@/components/modules/chat';
+import { useChatStore } from '@/store/chat-store';
 
 interface OrderHistoryItem {
   id: string;
@@ -86,8 +89,8 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
   },
 ];
 
-type TabKey = 'dashboard' | 'orders' | 'downloads' | 'addresses' | 'details';
-const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'addresses', 'details'];
+type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'addresses' | 'details';
+const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'addresses', 'details'];
 
 function MyAccountContent() {
   const router = useRouter();
@@ -106,6 +109,12 @@ function MyAccountContent() {
   const [mounted, setMounted] = React.useState(false);
   const [addresses, setAddresses] = React.useState<UserAddress[]>(DEFAULT_ADDRESSES);
   const [addressNotice, setAddressNotice] = React.useState<string | null>(null);
+
+  // Chat store sync
+  const chatConversations = useChatStore((state) => state.conversations);
+  const totalUnreadMessages = React.useMemo(() => {
+    return Object.values(chatConversations).reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+  }, [chatConversations]);
 
   // Address Modal state (for Add / Edit)
   const [isAddressModalOpen, setIsAddressModalOpen] = React.useState(false);
@@ -379,6 +388,27 @@ function MyAccountContent() {
 
               <button
                 type="button"
+                onClick={() => handleTabChange('messages')}
+                className={cn(
+                  'w-full flex items-center justify-between px-4 py-3 text-left transition-colors focus:outline-none',
+                  activeTab === 'messages'
+                    ? 'bg-surface-gray text-primary border-l-4 border-primary font-bold'
+                    : 'hover:bg-surface-gray hover:text-primary'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <MessageSquare size={15} />
+                  <span>Messages</span>
+                </div>
+                {totalUnreadMessages > 0 && (
+                  <span className="bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {totalUnreadMessages}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleTabChange('addresses')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
@@ -436,7 +466,7 @@ function MyAccountContent() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
                   <button
                     onClick={() => handleTabChange('orders')}
                     className="p-4 border border-surface-border bg-surface hover:border-primary text-center space-y-1 transition-colors group cursor-pointer"
@@ -447,6 +477,23 @@ function MyAccountContent() {
                     <span className="text-2xl font-black text-primary block">
                       {MOCK_ORDERS.length}
                     </span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTabChange('messages')}
+                    className="p-4 border border-surface-border bg-surface hover:border-primary text-center space-y-1 transition-colors group cursor-pointer relative"
+                  >
+                    <span className="text-[10px] uppercase font-bold text-dark-light group-hover:text-primary">
+                      Seller Chats
+                    </span>
+                    <span className="text-2xl font-black text-dark group-hover:text-primary block">
+                      {Object.keys(chatConversations).length}
+                    </span>
+                    {totalUnreadMessages > 0 && (
+                      <span className="absolute top-2 right-2 bg-primary text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full">
+                        {totalUnreadMessages} new
+                      </span>
+                    )}
                   </button>
 
                   <button
@@ -578,7 +625,10 @@ function MyAccountContent() {
               </div>
             )}
 
-            {/* 4. Addresses Tab (With Add / Edit / Delete Features) */}
+            {/* 4. Messages Tab (Seller Real-time Chat Management) */}
+            {activeTab === 'messages' && <AccountMessagesTab />}
+
+            {/* 5. Addresses Tab (With Add / Edit / Delete Features) */}
             {activeTab === 'addresses' && (
               <div className="space-y-5 animate-fadeIn">
                 <div className="border-b border-surface-border pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

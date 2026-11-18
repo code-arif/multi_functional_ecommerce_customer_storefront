@@ -10,6 +10,7 @@ import {
   RelatedProducts,
 } from '@/components/modules/product-details';
 import { QuickViewModal } from '@/components/modules/product';
+import { ProductChatWidget } from '@/components/modules/chat';
 import { MOCK_PRODUCTS } from '@/data/mock-data';
 import { Home, ChevronRight } from 'lucide-react';
 import { ProductJsonLd, BreadcrumbJsonLd } from '@/components/seo/json-ld';
@@ -138,6 +139,9 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
 
       {/* Global Quick View Modal */}
       <QuickViewModal />
+
+      {/* Collapsible Real-time Seller Chat Widget (Product Page Only) */}
+      <ProductChatWidget product={product} />
     </div>
   );
 }

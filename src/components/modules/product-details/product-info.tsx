@@ -6,6 +6,7 @@ import { Product } from '@/types';
 import { RatingStars, QuantityInput, Badge, Button } from '@/components/ui';
 import { formatPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cart-store';
+import { useChatStore } from '@/store/chat-store';
 import {
   ShieldCheck,
   Heart,
@@ -16,6 +17,7 @@ import {
   Twitter,
   Share2,
   Store,
+  MessageSquare,
 } from 'lucide-react';
 
 export interface ProductInfoProps {
@@ -29,6 +31,17 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({ product }) => {
   const [addedNotice, setAddedNotice] = React.useState(false);
 
   const addItem = useCartStore((state) => state.addItem);
+  const openWidget = useChatStore((state) => state.openWidget);
+
+  const handleStartChat = () => {
+    openWidget(product.vendor.id, {
+      id: product.id,
+      title: product.title,
+      slug: product.slug,
+      price: product.price,
+      image: product.images[0] || '/images/product/1.jpg',
+    });
+  };
 
   const handleAddToCart = () => {
     addItem(product, quantity);
@@ -123,12 +136,23 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({ product }) => {
           </div>
         </div>
 
-        <Link
-          href={`/vendors/${product.vendor.slug}`}
-          className="sqr-btn-outline text-[10px] shrink-0"
-        >
-          Visit Storefront
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleStartChat}
+            className="sqr-btn text-[10px] shrink-0 flex items-center gap-1.5 !px-3 !py-2"
+          >
+            <MessageSquare size={13} />
+            <span>Chat with Seller</span>
+          </button>
+
+          <Link
+            href={`/vendors/${product.vendor.slug}`}
+            className="sqr-btn-outline text-[10px] shrink-0 !px-3 !py-2"
+          >
+            Visit Store
+          </Link>
+        </div>
       </div>
 
       {/* Variation Selectors */}

@@ -20,6 +20,7 @@ import {
   Package,
   CreditCard,
   RotateCcw,
+  MessageSquare,
 } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 
@@ -160,6 +161,17 @@ export const TopBar: React.FC = () => {
                     >
                       <User size={13} className="text-dark-light" />
                       <span>My Profile & Orders</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Seller Messages */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/my-account?tab=messages"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <MessageSquare size={13} className="text-dark-light" />
+                      <span>Messages & Chats</span>
                     </Link>
                   </DropdownMenu.Item>
 

@@ -64,7 +64,7 @@ export const TestimonialSlider: React.FC = () => {
   }, [emblaApi, onSelect]);
 
   return (
-    <div className="bg-surface p-6 sm:p-8 border border-surface-border shadow-sm">
+    <div className="bg-surface p-4 sm:p-8 border border-surface-border shadow-sm">
       <div className="section-title">
         <h3>Customer Testimonials</h3>
       </div>
