@@ -23,6 +23,9 @@ import {
   AlertCircle,
   MessageSquare,
   Ticket,
+  RotateCcw,
+  Truck,
+  Store,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { Modal } from '@/components/ui';
@@ -31,6 +34,13 @@ import { AccountMessagesTab } from '@/components/modules/chat';
 import { useChatStore } from '@/store/chat-store';
 import { useVoucherStore } from '@/store/voucher-store';
 import { VoucherCard } from '@/components/modules/voucher';
+import { useOrderStore } from '@/store/order-store';
+import { OrderTrackingModal, OrderInvoiceModal } from '@/components/modules/order-tracking';
+import { MarketplaceOrder } from '@/types/order';
+import { useReturnsStore } from '@/store/returns-store';
+import { AccountReturnsTab } from '@/components/modules/returns';
+import { useVendorStore } from '@/store/vendor-store';
+import { AccountFollowedStoresTab } from '@/components/modules/vendor';
 
 interface OrderHistoryItem {
   id: string;
@@ -92,8 +102,8 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
   },
 ];
 
-type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'vouchers' | 'addresses' | 'details';
-const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'vouchers', 'addresses', 'details'];
+type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'vouchers' | 'returns' | 'followed-stores' | 'addresses' | 'details';
+const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'vouchers', 'returns', 'followed-stores', 'addresses', 'details'];
 
 function MyAccountContent() {
   const router = useRouter();
@@ -123,6 +133,20 @@ function MyAccountContent() {
   const { getCollectedVouchers } = useVoucherStore();
   const userVouchers = getCollectedVouchers();
   const [voucherFilter, setVoucherFilter] = React.useState<'all' | 'available' | 'used'>('available');
+
+  // Orders store sync & tracking modal
+  const orders = useOrderStore((state) => state.orders);
+  const [selectedOrderForTracking, setSelectedOrderForTracking] = React.useState<MarketplaceOrder | null>(null);
+  const [selectedOrderForInvoice, setSelectedOrderForInvoice] = React.useState<MarketplaceOrder | null>(null);
+
+  // Returns store sync
+  const returnRequests = useReturnsStore((state) => state.returns);
+  const activeReturnsCount = returnRequests.filter(
+    (r) => r.status !== 'Refund Completed' && r.status !== 'Cancelled'
+  ).length;
+
+  // Followed stores sync
+  const followedVendorIds = useVendorStore((state) => state.followedVendorIds);
 
   // Address Modal state (for Add / Edit)
   const [isAddressModalOpen, setIsAddressModalOpen] = React.useState(false);
@@ -438,6 +462,48 @@ function MyAccountContent() {
 
               <button
                 type="button"
+                onClick={() => handleTabChange('returns')}
+                className={cn(
+                  'w-full flex items-center justify-between px-4 py-3 text-left transition-colors focus:outline-none',
+                  activeTab === 'returns'
+                    ? 'bg-surface-gray text-primary border-l-4 border-primary font-bold'
+                    : 'hover:bg-surface-gray hover:text-primary'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <RotateCcw size={15} />
+                  <span>Returns & Refunds</span>
+                </div>
+                {activeReturnsCount > 0 && (
+                  <span className="bg-amber-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {activeReturnsCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTabChange('followed-stores')}
+                className={cn(
+                  'w-full flex items-center justify-between px-4 py-3 text-left transition-colors focus:outline-none',
+                  activeTab === 'followed-stores'
+                    ? 'bg-surface-gray text-primary border-l-4 border-primary font-bold'
+                    : 'hover:bg-surface-gray hover:text-primary'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <Store size={15} />
+                  <span>Followed Stores</span>
+                </div>
+                {mounted && followedVendorIds.length > 0 && (
+                  <span className="bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {followedVendorIds.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleTabChange('addresses')}
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors focus:outline-none',
@@ -504,7 +570,7 @@ function MyAccountContent() {
                       Active Orders
                     </span>
                     <span className="text-2xl font-black text-primary block">
-                      {MOCK_ORDERS.length}
+                      {orders.length}
                     </span>
                   </button>
 
@@ -537,120 +603,206 @@ function MyAccountContent() {
                     </span>
                   </button>
 
-                  <div className="p-4 border border-surface-border bg-surface text-center space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-dark-light">
-                      Reward Points
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange('followed-stores')}
+                    className="p-4 border border-surface-border bg-surface hover:border-primary text-center space-y-1 transition-colors group cursor-pointer"
+                  >
+                    <span className="text-[10px] uppercase font-bold text-dark-light group-hover:text-primary">
+                      Followed Stores
                     </span>
-                    <span className="text-2xl font-black text-accent block">240</span>
-                  </div>
+                    <span className="text-2xl font-black text-accent block">
+                      {mounted ? followedVendorIds.length : 1}
+                    </span>
+                  </button>
                 </div>
               </div>
             )}
 
-            {/* 2. Orders Tab */}
+            {/* 2. Orders Tab (Multi-Vendor Split & Live Package Tracking) */}
             {activeTab === 'orders' && (
               <div className="space-y-4 animate-fadeIn">
-                <h2 className="text-base font-bold uppercase tracking-wider text-dark border-b border-surface-border pb-3">
-                  Order History
-                </h2>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-surface-border">
-                    <thead className="bg-surface-gray uppercase font-bold text-[10px] text-dark-muted border-b border-surface-border">
-                      <tr>
-                        <th className="p-3">Order ID</th>
-                        <th className="p-3">Date</th>
-                        <th className="p-3">Status</th>
-                        <th className="p-3">Total</th>
-                        <th className="p-3 text-center">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-border">
-                      {MOCK_ORDERS.map((order) => (
-                        <tr key={order.id} className="hover:bg-surface-gray/40 transition-colors">
-                          <td className="p-3 font-bold text-dark">{order.id}</td>
-                          <td className="p-3 text-dark-light">{order.date}</td>
-                          <td className="p-3">
-                            <span
-                              className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase rounded ${
-                                order.status === 'Delivered'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-blue-100 text-blue-800'
-                              }`}
-                            >
-                              {order.status}
-                            </span>
-                          </td>
-                          <td className="p-3 font-bold text-primary">
-                            {formatPrice(order.total)}
-                          </td>
-                          <td className="p-3 text-center">
-                            <button
-                              onClick={() =>
-                                Swal.fire({
-                                  title: `Invoice Details`,
-                                  html: `<p class="text-sm">Viewing invoice for <strong>${order.id}</strong></p><p class="text-xs text-gray-500 mt-2">Total Paid: ${formatPrice(order.total)} (${order.status})</p>`,
-                                  icon: 'info',
-                                  confirmButtonColor: '#d8373e',
-                                  confirmButtonText: 'Close',
-                                })
-                              }
-                              className="sqr-btn-outline px-3 py-1 text-[10px] inline-flex items-center gap-1"
-                            >
-                              <Eye size={12} />
-                              <span>View</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-surface-border gap-2">
+                  <div>
+                    <h2 className="text-base font-bold uppercase tracking-wider text-dark leading-none">
+                      Marketplace Order History ({orders.length})
+                    </h2>
+                    <p className="text-xs text-dark-light mt-1">
+                      Track packages, view delivery timelines per vendor, and manage your invoices.
+                    </p>
+                  </div>
                 </div>
+
+                {orders.length === 0 ? (
+                  <div className="p-8 text-center bg-surface-gray border border-surface-border space-y-2">
+                    <ShoppingBag size={28} className="mx-auto text-dark-light/50" />
+                    <h4 className="text-xs font-bold uppercase text-dark">No orders placed yet</h4>
+                    <p className="text-[11px] text-dark-light">
+                      Browse verified tech stores and place your first order.
+                    </p>
+                    <Link href="/shop" className="sqr-btn text-xs py-2 px-4 inline-block mt-2">
+                      Start Shopping
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border border-surface-border">
+                      <thead className="bg-surface-gray uppercase font-bold text-[10px] text-dark-muted border-b border-surface-border">
+                        <tr>
+                          <th className="p-3">Order ID</th>
+                          <th className="p-3">Date</th>
+                          <th className="p-3">Packages & Sellers</th>
+                          <th className="p-3">Status</th>
+                          <th className="p-3">Total</th>
+                          <th className="p-3 text-center">Track & Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-surface-border">
+                        {orders.map((order) => {
+                          const packages = order.packages || [];
+                          const allDelivered = packages.length > 0 && packages.every((p) => p.status === 'Delivered');
+                          const hasInTransit = packages.some(
+                            (p) => p.status === 'Shipped' || p.status === 'Out for Delivery'
+                          );
+
+                          const statusBadgeClass = allDelivered
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : hasInTransit
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-amber-100 text-amber-800';
+
+                          const statusText = allDelivered
+                            ? 'Delivered'
+                            : hasInTransit
+                            ? 'In Transit'
+                            : 'Processing';
+
+                          const sellerNames = packages.length > 0
+                            ? packages.map((p) => p.vendorName).join(', ')
+                            : 'Main Store';
+
+                          return (
+                            <tr key={order.id} className="hover:bg-surface-gray/40 transition-colors">
+                              <td className="p-3 font-bold text-dark">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrderForTracking(order)}
+                                  className="hover:text-primary transition-colors hover:underline text-left"
+                                >
+                                  #{order.id}
+                                </button>
+                              </td>
+                              <td className="p-3 text-dark-light whitespace-nowrap">
+                                {order.createdAt}
+                              </td>
+                              <td className="p-3">
+                                <span className="font-bold text-dark block">
+                                  {packages.length} {packages.length === 1 ? 'Package' : 'Packages'}
+                                </span>
+                                <span className="text-[11px] text-dark-light block truncate max-w-[180px]">
+                                  {sellerNames}
+                                </span>
+                              </td>
+                              <td className="p-3 whitespace-nowrap">
+                                <span
+                                  className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase rounded ${statusBadgeClass}`}
+                                >
+                                  {statusText}
+                                </span>
+                              </td>
+                              <td className="p-3 font-bold text-primary whitespace-nowrap">
+                                {formatPrice(order.grandTotal)}
+                              </td>
+                              <td className="p-3 text-center whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrderForTracking(order)}
+                                  className="sqr-btn !px-3 !py-1 text-[10px] inline-flex items-center gap-1.5 shadow-2xs"
+                                  title="View Multi-Vendor Tracking & Details"
+                                >
+                                  <Truck size={12} />
+                                  <span>Track Order</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* 3. Downloads Tab */}
+            {/* 3. Downloads Tab (Official Multi-Vendor Tax Invoices) */}
             {activeTab === 'downloads' && (
               <div className="space-y-4 animate-fadeIn">
-                <h2 className="text-base font-bold uppercase tracking-wider text-dark border-b border-surface-border pb-3">
-                  Invoices & Digital Downloads
-                </h2>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-surface-border">
-                    <thead className="bg-surface-gray uppercase font-bold text-[10px] text-dark-muted border-b border-surface-border">
-                      <tr>
-                        <th className="p-3">Document</th>
-                        <th className="p-3">Date</th>
-                        <th className="p-3 text-center">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-border">
-                      <tr>
-                        <td className="p-3 font-semibold text-dark">
-                          Invoice #ORD-894102 (PDF Receipt)
-                        </td>
-                        <td className="p-3 text-dark-light">Nov 14, 2026</td>
-                        <td className="p-3 text-center">
-                          <button
-                            onClick={() =>
-                              notifyAlert({
-                                title: 'Invoice Download',
-                                text: 'Preparing PDF invoice for #ORD-894102...',
-                                icon: 'info',
-                                timer: 2500,
-                              })
-                            }
-                            className="sqr-btn px-3 py-1 text-[10px] inline-flex items-center gap-1"
-                          >
-                            <Download size={12} />
-                            <span>Download PDF</span>
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div className="border-b border-surface-border pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold uppercase tracking-wider text-dark leading-none">
+                      Invoices & Purchase Receipts
+                    </h2>
+                    <p className="text-xs text-dark-light mt-1">
+                      Download official GST/VAT tax invoices, verify multi-vendor escrow payments, and print receipts.
+                    </p>
+                  </div>
+                  <span className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 border border-emerald-200 rounded font-semibold self-start sm:self-auto">
+                    Verified Digital Receipts
+                  </span>
                 </div>
+
+                {orders.length === 0 ? (
+                  <div className="p-8 text-center bg-surface-gray border border-surface-border text-xs text-dark-light">
+                    No orders placed yet. When you place orders, official tax invoices will appear here.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border border-surface-border">
+                      <thead className="bg-surface-gray uppercase font-bold text-[10px] text-dark-muted border-b border-surface-border">
+                        <tr>
+                          <th className="p-3">Invoice & Order Reference</th>
+                          <th className="p-3">Date</th>
+                          <th className="p-3">Total Amount</th>
+                          <th className="p-3">Payment Method</th>
+                          <th className="p-3 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-surface-border">
+                        {orders.map((order) => (
+                          <tr key={order.id} className="hover:bg-surface-gray/40 transition-colors">
+                            <td className="p-3">
+                              <span className="font-bold text-dark block">
+                                Invoice #INV-{order.id}
+                              </span>
+                              <span className="text-[11px] text-dark-light">
+                                {(order.packages || []).length} Packages • Escrow Verified
+                              </span>
+                            </td>
+                            <td className="p-3 text-dark-light whitespace-nowrap">
+                              {order.createdAt}
+                            </td>
+                            <td className="p-3 font-bold text-primary whitespace-nowrap">
+                              {formatPrice(order.grandTotal)}
+                            </td>
+                            <td className="p-3 text-dark-muted text-[11px] whitespace-nowrap">
+                              {order.paymentMethod}
+                            </td>
+                            <td className="p-3 text-center whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedOrderForInvoice(order)}
+                                className="sqr-btn px-3 py-1.5 text-[10px] inline-flex items-center gap-1.5 shadow-2xs"
+                              >
+                                <Printer size={12} />
+                                <span>View & Print Invoice</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
@@ -760,7 +912,13 @@ function MyAccountContent() {
               </div>
             )}
 
-            {/* 6. Addresses Tab (With Add / Edit / Delete Features) */}
+            {/* 6. Returns & Refunds Tab (Daraz Dispute & Return Center) */}
+            {activeTab === 'returns' && <AccountReturnsTab />}
+
+            {/* 7. Followed Stores Tab (Daraz Vendor Follow & Scorecard) */}
+            {activeTab === 'followed-stores' && <AccountFollowedStoresTab />}
+
+            {/* 7. Addresses Tab (With Add / Edit / Delete Features) */}
             {activeTab === 'addresses' && (
               <div className="space-y-5 animate-fadeIn">
                 <div className="border-b border-surface-border pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1163,6 +1321,20 @@ function MyAccountContent() {
           </div>
         </form>
       </Modal>
+
+      {/* Multi-Vendor Order Tracking & Package Details Modal (Daraz Style) */}
+      <OrderTrackingModal
+        order={selectedOrderForTracking}
+        isOpen={!!selectedOrderForTracking}
+        onClose={() => setSelectedOrderForTracking(null)}
+      />
+
+      {/* Official Tax Invoice & Cash Receipt Modal */}
+      <OrderInvoiceModal
+        order={selectedOrderForInvoice}
+        isOpen={!!selectedOrderForInvoice}
+        onClose={() => setSelectedOrderForInvoice(null)}
+      />
     </div>
   );
 }

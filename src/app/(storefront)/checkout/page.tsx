@@ -6,6 +6,11 @@ import { useCartStore } from '@/store/cart-store';
 import { formatPrice } from '@/lib/utils';
 import Swal from '@/lib/sweetalert';
 import { useVoucherStore } from '@/store/voucher-store';
+import { useDeliveryStore } from '@/store/delivery-store';
+import { useOrderStore } from '@/store/order-store';
+import { MarketplaceOrder } from '@/types/order';
+import { PaymentGatewayType, PaymentDetails } from '@/types/payment';
+import { PaymentGatewaySelector } from '@/components/modules/checkout';
 import {
   Home,
   ChevronRight,
@@ -19,6 +24,7 @@ import {
   Ticket,
   Tag,
   Check,
+  MapPin,
 } from 'lucide-react';
 
 export default function CheckoutPage() {
@@ -40,7 +46,11 @@ export default function CheckoutPage() {
   } = useCartStore();
 
   const [shipDifferent, setShipDifferent] = React.useState(false);
-  const [paymentMethod, setPaymentMethod] = React.useState<'cash' | 'card' | 'bank' | 'paypal'>('cash');
+  const [paymentMethod, setPaymentMethod] = React.useState<PaymentGatewayType>('bkash');
+  const [paymentDetails, setPaymentDetails] = React.useState<PaymentDetails>({
+    method: 'bkash',
+    walletNumber: '01712345678',
+  });
   const [agreedTerms, setAgreedTerms] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [orderComplete, setOrderComplete] = React.useState<{
@@ -62,6 +72,12 @@ export default function CheckoutPage() {
     isCollected,
     markVouchersAsUsed,
   } = useVoucherStore();
+
+  // Order Store Integration
+  const createOrder = useOrderStore((state) => state.createOrder);
+
+  // Delivery Location Sync
+  const currentLocation = useDeliveryStore((state) => state.currentLocation);
 
   const vendorGroups = getItemsByVendor();
   const subtotal = getSubtotal();
@@ -111,6 +127,82 @@ export default function CheckoutPage() {
         ...(appliedPlatformVoucherId ? [appliedPlatformVoucherId] : []),
       ];
       markVouchersAsUsed(appliedVoucherIds);
+
+      // Create rich multi-vendor order
+      const newOrder: MarketplaceOrder = {
+        id: orderId,
+        createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        customerName: 'Alex Thorne',
+        customerEmail: 'alex.thorne@example.com',
+        customerPhone: '+1 (555) 012-3456',
+        shippingAddress: {
+          fullName: 'Alex Thorne',
+          phone: '+1 (555) 012-3456',
+          street: '1234 Tech Blvd, Apt 4B',
+          city: currentLocation?.city || 'Dhaka - North',
+          region: currentLocation?.region || 'Dhaka',
+          zipCode: currentLocation?.zipCode || '1216',
+        },
+        paymentMethod: (() => {
+          switch (paymentMethod) {
+            case 'bkash':
+              return `bKash Online Payment (${paymentDetails.walletNumber || '017XXXXXXXX'})`;
+            case 'nagad':
+              return `Nagad Mobile Payment (${paymentDetails.walletNumber || '018XXXXXXXX'})`;
+            case 'card':
+              return `Credit / Debit Card (${paymentDetails.cardNumber ? '•••• ' + paymentDetails.cardNumber.slice(-4) : 'Visa/MC'})`;
+            case 'cod':
+              return 'Cash on Delivery (COD)';
+            case 'emi':
+              return `0% EMI (${paymentDetails.emiTenureMonths || 6} Months - ${paymentDetails.emiBank || 'Bank'})`;
+            case 'bank':
+              return 'Escrow Bank Wire Transfer';
+            default:
+              return 'Online Payment';
+          }
+        })(),
+        paymentStatus: paymentMethod === 'cod' ? 'Pending Cash on Delivery' : paymentMethod === 'bank' ? 'Pending Verification' : 'Paid',
+        subtotal,
+        totalDiscount: totalCombinedDiscount,
+        shippingTotal: shipping,
+        grandTotal: finalGrandTotal,
+        packages: vendorGroups.map((g, idx) => ({
+          packageId: `PKG-${orderId}-${idx + 1}`,
+          packageNumber: idx + 1,
+          totalPackages: vendorGroups.length,
+          vendorId: g.vendor.id,
+          vendorName: g.vendor.name,
+          vendorSlug: g.vendor.slug,
+          vendorLogo: g.vendor.logo,
+          status: 'Order Placed',
+          stepIndex: 0,
+          carrierName: 'Steadfast Express',
+          trackingNumber: `SF-${Math.floor(100000 + Math.random() * 900000)}-BD`,
+          estimatedDeliveryDate: 'In 2-4 business days',
+          subtotal: g.subtotal,
+          shippingFee: g.shippingFee,
+          items: g.items.map((it) => ({
+            id: it.id,
+            productId: it.product.id,
+            title: it.product.title,
+            slug: it.product.slug,
+            image: it.product.images[0] || '/images/product/1.jpg',
+            quantity: it.quantity,
+            price: it.unitPrice,
+          })),
+          checkpoints: [
+            {
+              title: 'Order Placed & Verified',
+              description: 'Order confirmed and routed to seller warehouse for packaging.',
+              date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              isCompleted: true,
+            },
+          ],
+        })),
+      };
+
+      createOrder(newOrder);
       setOrderComplete({ orderId, total: finalGrandTotal });
       clearCart();
       setIsSubmitting(false);
@@ -145,7 +237,19 @@ export default function CheckoutPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-dark-light">Payment Method:</span>
-                <span className="font-semibold text-dark capitalize">{paymentMethod}</span>
+                <span className="font-semibold text-dark">
+                  {paymentMethod === 'bkash'
+                    ? 'bKash Online Payment'
+                    : paymentMethod === 'nagad'
+                    ? 'Nagad Mobile Payment'
+                    : paymentMethod === 'card'
+                    ? 'Credit / Debit Card'
+                    : paymentMethod === 'cod'
+                    ? 'Cash on Delivery (COD)'
+                    : paymentMethod === 'emi'
+                    ? '0% EMI Installment'
+                    : 'Escrow Bank Wire Transfer'}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-dark-light">Estimated Delivery:</span>
@@ -217,6 +321,21 @@ export default function CheckoutPage() {
                 <h2 className="text-base font-bold uppercase tracking-wider text-dark border-b border-surface-border pb-3">
                   Billing Details
                 </h2>
+
+                {/* Destination info from Product Page Location Selector */}
+                {currentLocation && (
+                  <div className="p-2.5 bg-primary-light/40 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-dark gap-2">
+                    <div className="flex items-center gap-2">
+                      <MapPin size={14} className="text-primary shrink-0" />
+                      <span>
+                        Estimated Shipping Destination: <strong>{currentLocation.city}, {currentLocation.area}</strong> ({currentLocation.region})
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 uppercase self-start sm:self-auto shrink-0">
+                      COD Available
+                    </span>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
@@ -543,89 +662,14 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Payment Method Selector */}
-                <div className="space-y-3 pt-4 border-t border-surface-border">
-                  <h3 className="font-bold text-xs uppercase tracking-wider text-dark">
-                    Payment Method
-                  </h3>
-
-                  <div className="space-y-2 text-xs">
-                    {/* COD */}
-                    <label className="flex items-start gap-2.5 p-3 border border-surface-border cursor-pointer hover:bg-surface-gray transition-colors">
-                      <input
-                        type="radio"
-                        name="payment"
-                        value="cash"
-                        checked={paymentMethod === 'cash'}
-                        onChange={() => setPaymentMethod('cash')}
-                        className="accent-primary mt-0.5"
-                      />
-                      <div>
-                        <span className="font-bold text-dark block">Cash on Delivery (COD)</span>
-                        <span className="text-[11px] text-dark-light">
-                          Pay cash upon receiving products from our courier partner.
-                        </span>
-                      </div>
-                    </label>
-
-                    {/* Credit Card */}
-                    <label className="flex items-start gap-2.5 p-3 border border-surface-border cursor-pointer hover:bg-surface-gray transition-colors">
-                      <input
-                        type="radio"
-                        name="payment"
-                        value="card"
-                        checked={paymentMethod === 'card'}
-                        onChange={() => setPaymentMethod('card')}
-                        className="accent-primary mt-0.5"
-                      />
-                      <div className="w-full">
-                        <span className="font-bold text-dark flex items-center gap-1.5">
-                          <CreditCard size={14} className="text-primary" />
-                          <span>Credit / Debit Card</span>
-                        </span>
-                        {paymentMethod === 'card' && (
-                          <div className="mt-2 space-y-2 text-xs animate-fadeIn">
-                            <input
-                              type="text"
-                              placeholder="Card Number (4444 4444 4444 4444)"
-                              className="w-full h-8 px-2.5 border border-surface-border bg-surface text-xs focus:outline-none"
-                            />
-                            <div className="grid grid-cols-2 gap-2">
-                              <input
-                                type="text"
-                                placeholder="MM / YY"
-                                className="h-8 px-2.5 border border-surface-border bg-surface text-xs focus:outline-none"
-                              />
-                              <input
-                                type="text"
-                                placeholder="CVC"
-                                className="h-8 px-2.5 border border-surface-border bg-surface text-xs focus:outline-none"
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </label>
-
-                    {/* Direct Bank Transfer */}
-                    <label className="flex items-start gap-2.5 p-3 border border-surface-border cursor-pointer hover:bg-surface-gray transition-colors">
-                      <input
-                        type="radio"
-                        name="payment"
-                        value="bank"
-                        checked={paymentMethod === 'bank'}
-                        onChange={() => setPaymentMethod('bank')}
-                        className="accent-primary mt-0.5"
-                      />
-                      <div>
-                        <span className="font-bold text-dark block">Direct Bank Transfer</span>
-                        <span className="text-[11px] text-dark-light">
-                          Transfer directly into our escrow bank account. Order is shipped upon clearance.
-                        </span>
-                      </div>
-                    </label>
-                  </div>
-                </div>
+                {/* Multi-Gateway Payment Selector (bKash, Nagad, Cards, COD, 0% EMI, Bank Escrow) */}
+                <PaymentGatewaySelector
+                  grandTotal={finalGrandTotal}
+                  selectedMethod={paymentMethod}
+                  onMethodChange={setPaymentMethod}
+                  paymentDetails={paymentDetails}
+                  onDetailsChange={setPaymentDetails}
+                />
 
                 {/* Terms Acceptance */}
                 <div className="pt-2">

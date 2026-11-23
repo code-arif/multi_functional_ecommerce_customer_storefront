@@ -8,6 +8,7 @@ import { MOCK_VENDORS, MOCK_PRODUCTS } from '@/data/mock-data';
 import { ProductCard, QuickViewModal } from '@/components/modules/product';
 import { RatingStars } from '@/components/ui';
 import { VoucherStrip } from '@/components/modules/voucher';
+import { VendorScorecardBanner } from '@/components/modules/vendor';
 import {
   ShieldCheck,
   MapPin,
@@ -147,25 +148,8 @@ export default function VendorStorefrontPage() {
             </div>
           </div>
 
-          {/* Seller Stats Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-surface-border divide-x divide-surface-border bg-surface-gray text-center py-3 text-xs">
-            <div className="p-2">
-              <span className="text-[10px] uppercase font-bold text-dark-light block">Store Products</span>
-              <span className="font-bold text-dark text-sm">{vendorProducts.length} Active Items</span>
-            </div>
-            <div className="p-2">
-              <span className="text-[10px] uppercase font-bold text-dark-light block">Positive Feedback</span>
-              <span className="font-bold text-emerald-600 text-sm">99.4%</span>
-            </div>
-            <div className="p-2">
-              <span className="text-[10px] uppercase font-bold text-dark-light block">Avg Rating</span>
-              <span className="font-bold text-primary text-sm">{vendor.rating} / 5.0</span>
-            </div>
-            <div className="p-2">
-              <span className="text-[10px] uppercase font-bold text-dark-light block">Member Status</span>
-              <span className="font-bold text-dark text-sm">Official Seller</span>
-            </div>
-          </div>
+          {/* Seller Performance Scorecard Banner (Daraz 3-Pillar & Follower Metrics) */}
+          <VendorScorecardBanner vendor={vendor} productCount={vendorProducts.length} />
         </div>
 
         {/* Store Vouchers & Promotion Ribbon */}

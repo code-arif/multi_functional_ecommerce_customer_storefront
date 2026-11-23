@@ -14,6 +14,16 @@ export const MOCK_VENDORS: Vendor[] = [
     phone: '+1 (555) 234-5678',
     address: 'San Jose, CA, USA',
     description: 'Premier supplier of high-end consumer electronics, drones, and smart audio peripherals.',
+    scorecard: {
+      positiveRatingPercentage: 96,
+      shipOnTimePercentage: 98,
+      chatResponseRate: 97,
+      chatResponseTime: 'Within 15 mins',
+      followersCount: 14250,
+      isMallStore: true,
+      yearsOnPlatform: 3,
+      topRatedBadge: 'Top Rated Flagship Store',
+    },
   },
   {
     id: 'v2',
@@ -28,6 +38,16 @@ export const MOCK_VENDORS: Vendor[] = [
     phone: '+1 (555) 987-6543',
     address: 'Austin, TX, USA',
     description: 'Specialists in studio monitors, wireless over-ear headphones, and high-fidelity sound gear.',
+    scorecard: {
+      positiveRatingPercentage: 98,
+      shipOnTimePercentage: 99,
+      chatResponseRate: 95,
+      chatResponseTime: 'Within 30 mins',
+      followersCount: 9840,
+      isMallStore: true,
+      yearsOnPlatform: 4,
+      topRatedBadge: 'Premium Audio Partner',
+    },
   },
   {
     id: 'v3',
@@ -42,6 +62,16 @@ export const MOCK_VENDORS: Vendor[] = [
     phone: '+1 (555) 345-6789',
     address: 'Seattle, WA, USA',
     description: 'Smart watches, IoT home gadgets, and daily connected accessories for modern living.',
+    scorecard: {
+      positiveRatingPercentage: 91,
+      shipOnTimePercentage: 94,
+      chatResponseRate: 89,
+      chatResponseTime: 'Within 1 hour',
+      followersCount: 5210,
+      isMallStore: false,
+      yearsOnPlatform: 2,
+      topRatedBadge: 'Verified Gadgets Vendor',
+    },
   },
   {
     id: 'v4',
@@ -56,6 +86,16 @@ export const MOCK_VENDORS: Vendor[] = [
     phone: '+1 (555) 876-5432',
     address: 'Denver, CO, USA',
     description: 'Professional DSLR, mirrorless cameras, optical lenses, and cinematography equipment.',
+    scorecard: {
+      positiveRatingPercentage: 99,
+      shipOnTimePercentage: 97,
+      chatResponseRate: 98,
+      chatResponseTime: 'Within 10 mins',
+      followersCount: 18600,
+      isMallStore: true,
+      yearsOnPlatform: 5,
+      topRatedBadge: 'Certified Optics Partner',
+    },
   },
 ];
 

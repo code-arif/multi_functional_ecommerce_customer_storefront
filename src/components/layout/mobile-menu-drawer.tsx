@@ -12,6 +12,7 @@ import {
   Heart,
   ShoppingBag,
   ShieldCheck,
+  Flame,
 } from 'lucide-react';
 import { useUIStore } from '@/store/ui-store';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
@@ -124,6 +125,23 @@ export const MobileMenuDrawer: React.FC = () => {
                   )}
                 >
                   Shop Catalog
+                </Link>
+              </li>
+              <li className="pt-2">
+                <Link
+                  href="/flash-sale"
+                  className={cn(
+                    'flex items-center justify-between py-2 text-primary font-black hover:text-primary transition-colors',
+                    pathname === '/flash-sale' && 'text-primary'
+                  )}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Flame size={14} className="text-primary fill-primary animate-pulse" />
+                    <span>Flash Sale & Mega Deals</span>
+                  </div>
+                  <span className="text-[9px] bg-primary text-white px-1.5 py-0.5 font-bold uppercase rounded-2xs">
+                    Hot
+                  </span>
                 </Link>
               </li>
               <li className="pt-2">

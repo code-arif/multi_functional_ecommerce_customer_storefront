@@ -5,10 +5,37 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { MOCK_VENDORS, MOCK_PRODUCTS } from '@/data/mock-data';
 import { RatingStars } from '@/components/ui';
-import { ShieldCheck, Store, MapPin, Mail, Phone, ArrowRight, Search, Package } from 'lucide-react';
+import {
+  ShieldCheck,
+  Store,
+  MapPin,
+  Mail,
+  Phone,
+  ArrowRight,
+  Search,
+  Package,
+  ThumbsUp,
+  Truck,
+  MessageSquare,
+  Users,
+  UserCheck,
+  UserPlus,
+  Award,
+} from 'lucide-react';
+import { useVendorStore } from '@/store/vendor-store';
+import { cn } from '@/lib/utils';
 
 export default function VendorsDirectoryPage() {
   const [search, setSearch] = React.useState('');
+  const [mounted, setMounted] = React.useState(false);
+
+  const isFollowing = useVendorStore((state) => state.isFollowing);
+  const toggleFollow = useVendorStore((state) => state.toggleFollow);
+  const getScorecard = useVendorStore((state) => state.getScorecard);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const filteredVendors = MOCK_VENDORS.filter(
     (v) =>
@@ -16,6 +43,11 @@ export default function VendorsDirectoryPage() {
       v.description?.toLowerCase().includes(search.toLowerCase()) ||
       v.address?.toLowerCase().includes(search.toLowerCase())
   );
+
+  const formatFollowers = (count: number) => {
+    if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
+    return count.toString();
+  };
 
   return (
     <div className="bg-surface-gray pb-16">
@@ -55,6 +87,8 @@ export default function VendorsDirectoryPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredVendors.map((vendor) => {
             const vendorProductsCount = MOCK_PRODUCTS.filter((p) => p.vendor.id === vendor.id).length;
+            const scorecard = getScorecard(vendor);
+            const userFollows = mounted && isFollowing(vendor.id);
 
             return (
               <div
@@ -72,18 +106,51 @@ export default function VendorsDirectoryPage() {
                       className="object-cover"
                     />
                     <div className="absolute inset-0 bg-black/20" />
+
+                    {scorecard.isMallStore && (
+                      <div className="absolute top-2 right-2 bg-primary text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-2xs tracking-wider shadow-sm flex items-center gap-1">
+                        <Award size={10} />
+                        <span>MALL</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Logo & Store Header */}
                   <div className="p-6 pt-0 relative">
-                    <div className="w-16 h-16 rounded-full border-2 border-white shadow-md bg-surface p-1 relative -mt-8 mb-3 overflow-hidden">
-                      <Image
-                        src={vendor.logo}
-                        alt={vendor.name}
-                        fill
-                        sizes="64px"
-                        className="object-contain"
-                      />
+                    <div className="flex items-start justify-between gap-3 -mt-8 mb-3">
+                      <div className="w-16 h-16 rounded-full border-2 border-white shadow-md bg-surface p-1 relative overflow-hidden shrink-0">
+                        <Image
+                          src={vendor.logo}
+                          alt={vendor.name}
+                          fill
+                          sizes="64px"
+                          className="object-contain"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleFollow(vendor)}
+                        className={cn(
+                          'mt-9 text-[10px] font-bold px-3 py-1 rounded-2xs border transition-colors flex items-center gap-1 shrink-0 shadow-2xs',
+                          userFollows
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                            : 'bg-primary text-white border-primary hover:bg-primary-hover'
+                        )}
+                        title={userFollows ? 'Unfollow' : 'Follow Store'}
+                      >
+                        {userFollows ? (
+                          <>
+                            <UserCheck size={12} />
+                            <span>Following</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus size={12} />
+                            <span>+ Follow</span>
+                          </>
+                        )}
+                      </button>
                     </div>
 
                     <div className="flex items-center gap-1.5 mb-1">
@@ -97,16 +164,51 @@ export default function VendorsDirectoryPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 mb-3">
+                    <div className="flex items-center gap-2 mb-2">
                       <RatingStars rating={vendor.rating} size={13} />
                       <span className="text-xs text-dark-light">
                         {vendor.rating} ★ ({vendor.reviewCount} reviews)
                       </span>
+                      <span className="text-surface-border">•</span>
+                      <span className="text-xs text-dark-light">
+                        {formatFollowers(scorecard.followersCount)} followers
+                      </span>
                     </div>
 
-                    <p className="text-xs text-dark-muted line-clamp-2 leading-relaxed mb-4">
+                    <p className="text-xs text-dark-muted line-clamp-2 leading-relaxed mb-3">
                       {vendor.description}
                     </p>
+
+                    {/* 3-Pillar Scorecard Strip (Daraz Performance Metrics) */}
+                    <div className="grid grid-cols-3 gap-1.5 p-2 bg-surface-gray border border-surface-border text-center text-[10px] mb-3">
+                      <div>
+                        <span className="text-dark-light block flex items-center justify-center gap-0.5">
+                          <ThumbsUp size={10} className="text-emerald-600" />
+                          <span>Positive</span>
+                        </span>
+                        <strong className="text-emerald-700 font-bold">
+                          {scorecard.positiveRatingPercentage}%
+                        </strong>
+                      </div>
+                      <div className="border-x border-surface-border px-1">
+                        <span className="text-dark-light block flex items-center justify-center gap-0.5">
+                          <Truck size={10} className="text-blue-600" />
+                          <span>Ship On Time</span>
+                        </span>
+                        <strong className="text-blue-700 font-bold">
+                          {scorecard.shipOnTimePercentage}%
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-dark-light block flex items-center justify-center gap-0.5">
+                          <MessageSquare size={10} className="text-amber-600" />
+                          <span>Chat Rate</span>
+                        </span>
+                        <strong className="text-amber-700 font-bold">
+                          {scorecard.chatResponseRate}%
+                        </strong>
+                      </div>
+                    </div>
 
                     <div className="space-y-1.5 text-xs text-dark-light border-t border-surface-border pt-3">
                       {vendor.address && (
@@ -115,13 +217,7 @@ export default function VendorsDirectoryPage() {
                           <span className="truncate">{vendor.address}</span>
                         </div>
                       )}
-                      {vendor.email && (
-                        <div className="flex items-center gap-2">
-                          <Mail size={13} className="text-primary shrink-0" />
-                          <span className="truncate">{vendor.email}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2 text-dark font-medium pt-1">
+                      <div className="flex items-center gap-2 text-dark font-medium pt-0.5">
                         <Package size={13} className="text-primary shrink-0" />
                         <span>{vendorProductsCount} Active Products in Store</span>
                       </div>

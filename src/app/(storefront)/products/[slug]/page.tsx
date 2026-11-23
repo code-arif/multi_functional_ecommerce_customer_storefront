@@ -8,6 +8,7 @@ import {
   ProductTabsSection,
   ProductQuestionsSection,
   RelatedProducts,
+  FrequentlyBoughtTogether,
 } from '@/components/modules/product-details';
 import { QuickViewModal } from '@/components/modules/product';
 import { ProductChatWidget } from '@/components/modules/chat';
@@ -122,6 +123,9 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
             </div>
           </div>
         </div>
+
+        {/* Frequently Bought Together Bundle (Daraz / Amazon Style) */}
+        <FrequentlyBoughtTogether currentProduct={product} />
 
         {/* Product Tabs (Description, Specifications, Customer Reviews) */}
         <ProductTabsSection product={product} />

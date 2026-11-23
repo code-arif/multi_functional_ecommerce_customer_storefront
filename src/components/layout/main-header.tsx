@@ -19,23 +19,12 @@ import { useUIStore } from '@/store/ui-store';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { formatPrice } from '@/lib/utils';
 import { Logo, DropdownSelect } from '@/components/ui';
+import { LiveSearchAutocomplete } from '@/components/modules/search';
+import { NotificationDropdown } from '@/components/modules/notifications';
 
 export const MainHeader: React.FC = () => {
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [selectedCategory, setSelectedCategory] = React.useState('all');
   const [mounted, setMounted] = React.useState(false);
-
-  const categoryOptions = React.useMemo(
-    () => [
-      { label: 'All Categories', value: 'all' },
-      ...MOCK_CATEGORIES.map((cat) => ({
-        label: cat.name,
-        value: cat.slug,
-      })),
-    ],
-    []
-  );
 
   const { items, getTotalItems, getSubtotal, removeItem } = useCartStore();
   const { isMiniCartOpen, setMiniCartOpen, toggleMiniCart, openMobileMenu } = useUIStore();
@@ -47,17 +36,6 @@ export const MainHeader: React.FC = () => {
   const totalItems = mounted ? getTotalItems() : 0;
   const subtotal = mounted ? getSubtotal() : 0;
   const displayItems = mounted ? items : [];
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-
-    let url = `/shop?q=${encodeURIComponent(searchQuery.trim())}`;
-    if (selectedCategory && selectedCategory !== 'all') {
-      url += `&category=${encodeURIComponent(selectedCategory)}`;
-    }
-    router.push(url);
-  };
 
   return (
     <div className="bg-surface py-5 border-b border-surface-border">
@@ -78,35 +56,9 @@ export const MainHeader: React.FC = () => {
             </Link>
           </div>
 
-          {/* Center Searchbox (Desktop & Tablet) */}
+          {/* Center Searchbox (Desktop & Tablet) - Daraz Style Live Autocomplete & Trending */}
           <div className="hidden lg:flex flex-1 max-w-xl mx-4">
-            <form onSubmit={handleSearch} className="w-full flex items-center border-2 border-primary rounded-none bg-surface">
-              {/* Category Dropdown (Compact width, custom styled) */}
-              <DropdownSelect
-                value={selectedCategory}
-                onChange={setSelectedCategory}
-                options={categoryOptions}
-                triggerClassName="w-32 sm:w-36 h-10 shrink-0 bg-surface-gray border-r border-surface-border text-xs font-semibold text-dark rounded-none"
-                contentClassName="min-w-[210px]"
-                ariaLabel="Select search category"
-              />
-
-              <input
-                type="text"
-                placeholder="Search entire store here..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 h-10 px-4 text-xs text-dark focus:outline-none"
-              />
-
-              <button
-                type="submit"
-                className="h-10 px-5 bg-primary text-white hover:bg-dark transition-colors flex items-center justify-center focus:outline-none"
-                aria-label="Search"
-              >
-                <Search size={16} />
-              </button>
-            </form>
+            <LiveSearchAutocomplete variant="desktop" />
           </div>
 
           {/* Right Support Blocks (Desktop Only) */}
@@ -132,36 +84,41 @@ export const MainHeader: React.FC = () => {
             </div>
           </div>
 
-          {/* Mini-Cart Widget */}
-          <div className="relative">
-            <button
-              onClick={toggleMiniCart}
-              onMouseEnter={() => setMiniCartOpen(true)}
-              className="flex items-center gap-3 p-2 bg-surface hover:text-primary transition-colors focus:outline-none group"
-            >
-              <div className="relative">
-                <div className="w-10 h-10 border border-surface-border flex items-center justify-center text-dark group-hover:border-primary group-hover:text-primary transition-colors">
-                  <ShoppingCart size={18} />
-                </div>
-                <span
-                  suppressHydrationWarning
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-primary text-white text-[11px] font-bold rounded-full flex items-center justify-center shadow-sm"
-                >
-                  {totalItems}
-                </span>
-              </div>
-              <div className="hidden sm:block text-left text-xs">
-                <span className="text-dark-light block leading-none uppercase text-[10px]">My Cart</span>
-                <span
-                  suppressHydrationWarning
-                  className="font-bold text-dark group-hover:text-primary transition-colors"
-                >
-                  {formatPrice(subtotal)}
-                </span>
-              </div>
-            </button>
+          {/* Action Icons: Notification Center & Mini-Cart */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Notification Center Dropdown (Daraz Style) */}
+            <NotificationDropdown />
 
-            {/* Mini Cart Sliding Dropdown */}
+            {/* Mini-Cart Widget */}
+            <div className="relative">
+              <button
+                onClick={toggleMiniCart}
+                onMouseEnter={() => setMiniCartOpen(true)}
+                className="flex items-center gap-3 p-2 bg-surface hover:text-primary transition-colors focus:outline-none group"
+              >
+                <div className="relative">
+                  <div className="w-10 h-10 border border-surface-border flex items-center justify-center text-dark group-hover:border-primary group-hover:text-primary transition-colors">
+                    <ShoppingCart size={18} />
+                  </div>
+                  <span
+                    suppressHydrationWarning
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-primary text-white text-[11px] font-bold rounded-full flex items-center justify-center shadow-sm"
+                  >
+                    {totalItems}
+                  </span>
+                </div>
+                <div className="hidden sm:block text-left text-xs">
+                  <span className="text-dark-light block leading-none uppercase text-[10px]">My Cart</span>
+                  <span
+                    suppressHydrationWarning
+                    className="font-bold text-dark group-hover:text-primary transition-colors"
+                  >
+                    {formatPrice(subtotal)}
+                  </span>
+                </div>
+              </button>
+
+              {/* Mini Cart Sliding Dropdown */}
             {isMiniCartOpen && (
               <div
                 onMouseLeave={() => setMiniCartOpen(false)}
@@ -268,25 +225,11 @@ export const MainHeader: React.FC = () => {
             )}
           </div>
         </div>
+      </div>
 
         {/* Mobile Search Bar (Below Logo on Small Devices) */}
         <div className="mt-4 lg:hidden">
-          <form onSubmit={handleSearch} className="flex border border-surface-border">
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 h-9 px-3 text-xs text-dark focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="h-9 px-4 bg-primary text-white hover:bg-dark transition-colors flex items-center justify-center"
-              aria-label="Search"
-            >
-              <Search size={14} />
-            </button>
-          </form>
+          <LiveSearchAutocomplete variant="mobile" />
         </div>
       </div>
     </div>

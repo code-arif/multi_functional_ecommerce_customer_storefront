@@ -6,24 +6,39 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface ModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open?: boolean;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onClose?: () => void;
   title?: string;
   description?: string;
   children: React.ReactNode;
   className?: string;
+  maxWidth?: string;
 }
 
 export const Modal: React.FC<ModalProps> = ({
   open,
+  isOpen,
   onOpenChange,
+  onClose,
   title,
   description,
   children,
   className,
+  maxWidth,
 }) => {
+  const isModalOpen = open !== undefined ? open : (isOpen ?? false);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    onOpenChange?.(nextOpen);
+    if (!nextOpen) {
+      onClose?.();
+    }
+  };
+
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={isModalOpen} onOpenChange={handleOpenChange}>
       <DialogPrimitive.Portal>
         {/* Full-screen Backdrop Overlay */}
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn" />
@@ -33,6 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
           <DialogPrimitive.Content
             className={cn(
               'relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-surface p-6 sm:p-8 shadow-modal border border-surface-border pointer-events-auto focus:outline-none animate-fadeIn',
+              maxWidth,
               className
             )}
           >

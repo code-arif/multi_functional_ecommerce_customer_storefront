@@ -14,6 +14,7 @@ import {
   Watch,
   Cpu,
   Sparkles,
+  Flame,
 } from 'lucide-react';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { useUIStore } from '@/store/ui-store';
@@ -233,33 +234,27 @@ export const NavigationBar: React.FC = () => {
             </Link>
 
             <Link
-              href="/blog"
+              href="/flash-sale"
               className={cn(
-                'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',
-                pathname?.startsWith('/blog') ? 'text-primary' : 'text-dark'
+                'text-xs font-black uppercase tracking-wider py-4 hover:text-primary transition-colors flex items-center gap-1.5',
+                pathname === '/flash-sale' ? 'text-primary' : 'text-primary'
               )}
             >
-              Blog
+              <Flame size={14} className="text-primary fill-primary animate-pulse" />
+              <span>Flash Sale</span>
+              <span className="bg-primary text-white text-[9px] font-black px-1.5 py-0.2 rounded-2xs uppercase tracking-tight">
+                Hot
+              </span>
             </Link>
 
             <Link
-              href="/about-us"
+              href="/vendors"
               className={cn(
                 'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',
-                pathname === '/about-us' ? 'text-primary' : 'text-dark'
+                pathname?.startsWith('/vendors') ? 'text-primary' : 'text-dark'
               )}
             >
-              About Us
-            </Link>
-
-            <Link
-              href="/contact-us"
-              className={cn(
-                'text-xs font-bold uppercase tracking-wider py-4 hover:text-primary transition-colors',
-                pathname === '/contact-us' ? 'text-primary' : 'text-dark'
-              )}
-            >
-              Contact
+              Vendors
             </Link>
           </div>
 

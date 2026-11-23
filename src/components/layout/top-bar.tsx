@@ -22,6 +22,7 @@ import {
   RotateCcw,
   MessageSquare,
   Ticket,
+  Store,
 } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 
@@ -46,6 +47,27 @@ export const TopBar: React.FC = () => {
               <Phone size={13} className="text-primary" />
               <span>+1 (800) 123-4567</span>
             </a>
+            <span className="text-surface-border">|</span>
+            <div className="flex items-center gap-4 text-dark-muted font-medium">
+              <Link
+                href="/about-us"
+                className="hover:text-primary transition-colors duration-200"
+              >
+                About Us
+              </Link>
+              <Link
+                href="/blog"
+                className="hover:text-primary transition-colors duration-200"
+              >
+                Blog
+              </Link>
+              <Link
+                href="/contact-us"
+                className="hover:text-primary transition-colors duration-200"
+              >
+                Contact
+              </Link>
+            </div>
           </div>
 
           {/* Right menus */}
@@ -97,11 +119,11 @@ export const TopBar: React.FC = () => {
                   {/* Order */}
                   <DropdownMenu.Item asChild>
                     <Link
-                      href="/my-account"
+                      href="/my-account?tab=orders"
                       className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
                     >
                       <Package size={14} className="text-primary" />
-                      <span>Order</span>
+                      <span>Track & Manage Orders</span>
                     </Link>
                   </DropdownMenu.Item>
 
@@ -119,7 +141,7 @@ export const TopBar: React.FC = () => {
                   {/* Returns & Refunds */}
                   <DropdownMenu.Item asChild>
                     <Link
-                      href="/about-us"
+                      href="/my-account?tab=returns"
                       className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
                     >
                       <RotateCcw size={14} className="text-primary" />
@@ -132,13 +154,13 @@ export const TopBar: React.FC = () => {
 
             <span className="text-surface-border">|</span>
 
-            {/* Become a Vendor Button next to My Account */}
+            {/* Become a Seller Button next to My Account */}
             <Link
               href="/vendor-register"
               className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 hover:bg-primary hover:text-white transition-all duration-300 ease-in-out rounded-sm outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
             >
               <ShieldCheck size={13} />
-              <span>Become a Vendor</span>
+              <span>Become a Seller</span>
             </Link>
 
             <span className="text-surface-border">|</span>
@@ -184,6 +206,28 @@ export const TopBar: React.FC = () => {
                     >
                       <Ticket size={13} className="text-dark-light" />
                       <span>My Vouchers & Rewards</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Returns & Refunds */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/my-account?tab=returns"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <RotateCcw size={13} className="text-dark-light" />
+                      <span>Returns & Refunds</span>
+                    </Link>
+                  </DropdownMenu.Item>
+
+                  {/* Followed Stores */}
+                  <DropdownMenu.Item asChild>
+                    <Link
+                      href="/my-account?tab=followed-stores"
+                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    >
+                      <Store size={13} className="text-dark-light" />
+                      <span>Followed Stores</span>
                     </Link>
                   </DropdownMenu.Item>
 

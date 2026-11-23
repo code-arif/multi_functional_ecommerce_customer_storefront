@@ -299,3 +299,7 @@ export const useVoucherStore = create<VoucherStoreState>()(
     }
   )
 );
+
+// Backward-compatible alias
+export const useVouchersStore = useVoucherStore;
+

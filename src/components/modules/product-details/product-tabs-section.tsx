@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 import { Product } from '@/types';
-import { RatingStars, Button } from '@/components/ui';
-import { CheckCircle2, User, Send, Star } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ProductReviewsWidget } from '@/components/modules/reviews';
+import { useReviewsStore } from '@/store/reviews-store';
 
 export interface ProductTabsSectionProps {
   product: Product;
@@ -12,22 +13,14 @@ export interface ProductTabsSectionProps {
 
 export const ProductTabsSection: React.FC<ProductTabsSectionProps> = ({ product }) => {
   const [activeTab, setActiveTab] = React.useState<'desc' | 'specs' | 'reviews'>('desc');
-  const [reviewRating, setReviewRating] = React.useState(5);
-  const [reviewName, setReviewName] = React.useState('');
-  const [reviewComment, setReviewComment] = React.useState('');
-  const [submittedReview, setSubmittedReview] = React.useState(false);
+  const getReviewsForProduct = useReviewsStore((state) => state.getReviewsForProduct);
 
-  const handleReviewSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reviewName || !reviewComment) return;
-    setSubmittedReview(true);
-    setReviewName('');
-    setReviewComment('');
-    setTimeout(() => setSubmittedReview(false), 4000);
-  };
+  const reviewsCount = React.useMemo(() => {
+    return getReviewsForProduct(product.id).length;
+  }, [product.id, getReviewsForProduct]);
 
   return (
-    <div className="bg-surface p-6 sm:p-8 border border-surface-border shadow-sm">
+    <div id="product-tabs" className="bg-surface p-6 sm:p-8 border border-surface-border shadow-sm scroll-mt-20">
       {/* Tab Navigation */}
       <div className="flex border-b border-surface-border gap-2 sm:gap-6 overflow-x-auto">
         <button
@@ -63,7 +56,7 @@ export const ProductTabsSection: React.FC<ProductTabsSectionProps> = ({ product 
               : 'border-transparent text-dark-light hover:text-dark'
           )}
         >
-          Reviews ({product.reviewCount})
+          Customer Reviews ({reviewsCount || product.reviewCount})
         </button>
       </div>
 
@@ -142,113 +135,10 @@ export const ProductTabsSection: React.FC<ProductTabsSectionProps> = ({ product 
           </div>
         )}
 
-        {/* Reviews Tab */}
+        {/* Reviews Tab (Daraz & Amazon Style Customer Reviews) */}
         {activeTab === 'reviews' && (
-          <div className="space-y-8 animate-fadeIn">
-            {/* Reviews List */}
-            <div className="space-y-4">
-              <div className="p-4 bg-surface-gray border border-surface-border flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-surface border border-surface-border flex items-center justify-center text-dark-light shrink-0">
-                  <User size={18} />
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-dark">Alex Thorne</span>
-                    <span className="text-[10px] text-dark-light">3 days ago</span>
-                  </div>
-                  <RatingStars rating={5} size={12} />
-                  <p className="text-xs text-dark-muted">
-                    Exceptional quality and fast delivery. Exactly as described by the vendor. Highly recommended!
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Write a Review Form */}
-            <div className="border-t border-surface-border pt-6 space-y-4">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-dark">
-                Add a Review for &ldquo;{product.title}&rdquo;
-              </h4>
-
-              {submittedReview ? (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                  Thank you! Your review has been submitted for verification.
-                </div>
-              ) : (
-                <form onSubmit={handleReviewSubmit} className="space-y-4 text-xs">
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Your Rating:
-                    </label>
-                    <div className="flex gap-1">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          type="button"
-                          key={star}
-                          onClick={() => setReviewRating(star)}
-                          className="p-1 focus:outline-none"
-                        >
-                          <Star
-                            size={16}
-                            className={cn(
-                              star <= reviewRating
-                                ? 'fill-accent text-accent'
-                                : 'text-gray-300'
-                            )}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                        Your Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={reviewName}
-                        onChange={(e) => setReviewName(e.target.value)}
-                        placeholder="John Doe"
-                        className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                        Your Email *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        placeholder="johndoe@example.com"
-                        className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Your Review *
-                    </label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      placeholder="Write your honest thoughts about the product..."
-                      className="w-full p-3 border border-surface-border focus:border-primary focus:outline-none bg-surface"
-                    />
-                  </div>
-
-                  <Button variant="primary" type="submit" className="flex items-center gap-2">
-                    <Send size={14} />
-                    <span>Submit Review</span>
-                  </Button>
-                </form>
-              )}
-            </div>
+          <div className="animate-fadeIn">
+            <ProductReviewsWidget product={product} />
           </div>
         )}
       </div>

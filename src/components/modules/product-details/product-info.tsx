@@ -8,6 +8,8 @@ import { formatPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cart-store';
 import { useChatStore } from '@/store/chat-store';
 import { VoucherStrip } from '@/components/modules/voucher';
+import { DeliveryOptionsWidget } from './delivery-options-widget';
+import { VendorScorecardWidget } from '@/components/modules/vendor';
 import {
   ShieldCheck,
   Heart,
@@ -75,9 +77,12 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({ product }) => {
         {/* Ratings, Reviews & Questions */}
         <div className="flex items-center gap-3 pt-1 flex-wrap">
           <RatingStars rating={product.rating} showNumber size={16} />
-          <span className="text-xs text-dark-light">
-            ({product.reviewCount} reviews)
-          </span>
+          <a
+            href="#product-tabs"
+            className="text-xs text-dark-light hover:text-primary transition-colors underline-offset-2 hover:underline"
+          >
+            ({product.reviewCount} customer reviews)
+          </a>
           <span className="text-surface-border">|</span>
           <a
             href="#questions-answers"
@@ -116,51 +121,8 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({ product }) => {
         vendorName={product.vendor.name}
       />
 
-      {/* Multi-Vendor Seller Attribution Card */}
-      <div className="p-4 bg-surface-gray border border-surface-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-surface border border-surface-border rounded-full flex items-center justify-center text-primary shrink-0">
-            <Store size={20} />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-dark-light">Sold by:</span>
-              <Link
-                href={`/vendors/${product.vendor.slug}`}
-                className="text-xs font-bold text-dark hover:text-primary transition-colors"
-              >
-                {product.vendor.name}
-              </Link>
-              {product.vendor.verified && (
-                <span title="Verified Marketplace Seller">
-                  <ShieldCheck size={14} className="text-emerald-600" />
-                </span>
-              )}
-            </div>
-            <span className="text-[11px] text-dark-light block mt-0.5">
-              Seller Rating: {product.vendor.rating} ★ ({product.vendor.reviewCount} reviews)
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleStartChat}
-            className="sqr-btn text-[10px] shrink-0 flex items-center gap-1.5 !px-3 !py-2"
-          >
-            <MessageSquare size={13} />
-            <span>Chat with Seller</span>
-          </button>
-
-          <Link
-            href={`/vendors/${product.vendor.slug}`}
-            className="sqr-btn-outline text-[10px] shrink-0 !px-3 !py-2"
-          >
-            Visit Store
-          </Link>
-        </div>
-      </div>
+      {/* Multi-Vendor Seller Attribution & Performance Scorecard (Daraz Style) */}
+      <VendorScorecardWidget vendor={product.vendor} />
 
       {/* Variation Selectors */}
       <div className="space-y-4 pt-2 border-t border-surface-border">
@@ -232,6 +194,9 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({ product }) => {
           )}
         </Button>
       </div>
+
+      {/* Delivery Destination, Live Shipping Options & Service Guarantees (Daraz Style) */}
+      <DeliveryOptionsWidget product={product} />
 
       {/* Secondary Actions (Wishlist & Compare) */}
       <div className="flex items-center gap-6 pt-2 text-xs text-dark-muted border-t border-surface-border">
