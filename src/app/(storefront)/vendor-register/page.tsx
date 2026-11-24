@@ -24,10 +24,22 @@ import {
   DollarSign,
   Truck,
   Sparkles,
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  Phone,
+  MapPin,
+  ExternalLink,
+  X,
+  RotateCcw,
 } from 'lucide-react';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { cn } from '@/lib/utils';
 import { notifyAlert } from '@/lib/sweetalert';
+import { vendorApi } from '@/lib/api/modules/vendor.api';
+import { ApiError } from '@/lib/api/client';
+import { DropdownSelect } from '@/components/ui';
 
 interface VendorApplicationData {
   // Step 1
@@ -41,23 +53,24 @@ interface VendorApplicationData {
   ownerFullName: string;
   businessEmail: string;
   businessPhone: string;
+  password: string;
+  passwordConfirmation: string;
   nidOrPassport: string;
   tradeLicenseNumber: string;
   warehouseAddress: string;
   district: string;
   // Step 3
-  payoutMethod: string;
+  payoutMethod: 'Bank Wire Transfer' | 'bKash Merchant Settlement' | 'Nagad Merchant Settlement';
   bankName: string;
   accountTitle: string;
   accountNumber: string;
   branchName: string;
   routingNumber: string;
+  mobileBankingNumber: string;
   payoutFrequency: string;
   // Step 4
   agreedToTerms: boolean;
   agreedToCommission: boolean;
-  tradeLicenseUploaded: boolean;
-  nidUploaded: boolean;
 }
 
 const INITIAL_DATA: VendorApplicationData = {
@@ -70,6 +83,8 @@ const INITIAL_DATA: VendorApplicationData = {
   ownerFullName: '',
   businessEmail: '',
   businessPhone: '',
+  password: '',
+  passwordConfirmation: '',
   nidOrPassport: '',
   tradeLicenseNumber: '',
   warehouseAddress: '',
@@ -80,12 +95,13 @@ const INITIAL_DATA: VendorApplicationData = {
   accountNumber: '',
   branchName: 'Gulshan Branch',
   routingNumber: '',
+  mobileBankingNumber: '',
   payoutFrequency: 'Weekly (Every Monday)',
   agreedToTerms: false,
   agreedToCommission: false,
-  tradeLicenseUploaded: true, // Seeded mock
-  nidUploaded: true, // Seeded mock
 };
+
+const DRAFT_STORAGE_KEY = 'ZSHOP_VENDOR_REGISTRATION_DRAFT_V1';
 
 const DISTRICTS = [
   'Dhaka',
@@ -98,6 +114,8 @@ const DISTRICTS = [
   'Mymensingh',
   'Gazipur',
   'Narayanganj',
+  'Cumilla',
+  'Bogura',
 ];
 
 const BD_BANKS = [
@@ -109,16 +127,143 @@ const BD_BANKS = [
   'Standard Chartered',
   'Islami Bank Bangladesh',
   'Mutual Trust Bank (MTB)',
+  'United Commercial Bank (UCB)',
+  'Prime Bank',
 ];
+
+const BUSINESS_TYPE_OPTIONS = [
+  { label: 'Sole Proprietorship / Individual', value: 'Sole Proprietorship / Individual' },
+  { label: 'Registered Private Limited Company', value: 'Registered Private Limited Company' },
+  { label: 'Partnership Business', value: 'Partnership Business' },
+  { label: 'Official Authorized Brand Distributor', value: 'Official Authorized Brand Distributor' },
+];
+
+const CATEGORY_OPTIONS = MOCK_CATEGORIES.map((c) => ({
+  label: c.name,
+  value: c.name,
+}));
+
+const SKU_OPTIONS = [
+  { label: '1 - 20 Products (Emerging Seller)', value: '1 - 20 Products (Emerging Seller)' },
+  { label: '50 - 200 Products (Medium Store)', value: '50 - 200 Products (Medium Store)' },
+  { label: '200+ Products (Enterprise / Wholesaler)', value: '200+ Products (Enterprise / Wholesaler)' },
+];
+
+const DISTRICT_OPTIONS = DISTRICTS.map((d) => ({
+  label: d,
+  value: d,
+}));
+
+const PAYOUT_METHOD_OPTIONS = [
+  { label: 'Direct Bank Wire (BEFTN / NPSB)', value: 'Bank Wire Transfer' },
+  { label: 'bKash Merchant Disbursement', value: 'bKash Merchant Settlement' },
+  { label: 'Nagad Merchant Disbursement', value: 'Nagad Merchant Settlement' },
+];
+
+const PAYOUT_FREQUENCY_OPTIONS = [
+  { label: 'Weekly (Disbursed Every Monday)', value: 'Weekly (Every Monday)' },
+  { label: 'Bi-Weekly (1st and 15th of month)', value: 'Bi-Weekly (1st and 15th)' },
+  { label: 'Monthly (End of Month)', value: 'Monthly (End of Month)' },
+];
+
+const BANK_OPTIONS = BD_BANKS.map((b) => ({
+  label: b,
+  value: b,
+}));
 
 export default function VendorRegisterPage() {
   const [currentStep, setCurrentStep] = React.useState<number>(1);
   const [formData, setFormData] = React.useState<VendorApplicationData>(INITIAL_DATA);
+  const [tradeLicenseFile, setTradeLicenseFile] = React.useState<File | null>(null);
+  const [nidFile, setNidFile] = React.useState<File | null>(null);
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [apiError, setApiError] = React.useState<string | null>(null);
+  const [draftRestored, setDraftRestored] = React.useState(false);
+
   const [submittedData, setSubmittedData] = React.useState<{
     refCode: string;
     submittedAt: string;
+    shopName: string;
+    slug: string;
+    email: string;
+    phone: string;
+    documentsUploaded: number;
   } | null>(null);
+
+  // Synchronize step with URL query parameter on mount and popstate
+  React.useEffect(() => {
+    const syncStepFromUrl = () => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      const stepVal = parseInt(params.get('step') || '1', 10);
+      if (stepVal >= 1 && stepVal <= 4) {
+        setCurrentStep(stepVal);
+      }
+    };
+
+    syncStepFromUrl();
+    window.addEventListener('popstate', syncStepFromUrl);
+    return () => window.removeEventListener('popstate', syncStepFromUrl);
+  }, []);
+
+  // Restore draft from browser localStorage on initial mount
+  React.useEffect(() => {
+    try {
+      if (typeof window === 'undefined') return;
+      const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          setFormData((prev) => ({
+            ...prev,
+            ...parsed,
+            // Exclude password from draft for security
+            password: '',
+            passwordConfirmation: '',
+          }));
+          setDraftRestored(true);
+        }
+      }
+    } catch (err) {
+      console.warn('Could not restore draft:', err);
+    }
+  }, []);
+
+  // Save draft helper
+  const saveDraft = (data: VendorApplicationData) => {
+    try {
+      if (typeof window === 'undefined') return;
+      const { password, passwordConfirmation, ...draftData } = data;
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftData));
+    } catch (err) {
+      console.warn('Could not save draft:', err);
+    }
+  };
+
+  // Helper to change step and update URL query param
+  const goToStep = (stepNumber: number) => {
+    setCurrentStep(stepNumber);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('step', String(stepNumber));
+      window.history.pushState({}, '', url.toString());
+      window.scrollTo({ top: 120, behavior: 'smooth' });
+    }
+  };
+
+  // Field update handler that auto-persists to localStorage
+  const updateFormField = <K extends keyof VendorApplicationData>(
+    field: K,
+    value: VendorApplicationData[K]
+  ) => {
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value };
+      saveDraft(next);
+      return next;
+    });
+  };
 
   // Auto-generate slug when store name updates
   const handleStoreNameChange = (val: string) => {
@@ -127,48 +272,126 @@ export default function VendorRegisterPage() {
       .replace(/[^a-z0-9]/g, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '');
-    setFormData((prev) => ({
-      ...prev,
-      storeName: val,
-      storeSlug: slug,
-    }));
+    setFormData((prev) => {
+      const next = {
+        ...prev,
+        storeName: val,
+        storeSlug: slug,
+      };
+      saveDraft(next);
+      return next;
+    });
+  };
+
+  const handleClearDraft = () => {
+    try {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      setFormData(INITIAL_DATA);
+      setDraftRestored(false);
+      notifyAlert({ title: 'Draft Cleared', text: 'Form has been reset.', icon: 'info' });
+    } catch {
+      // ignore
+    }
   };
 
   const handleNext = () => {
-    // Step validation
+    setApiError(null);
+
+    // Step 1 Validation
     if (currentStep === 1) {
       if (!formData.storeName.trim()) {
-        notifyAlert({ title: 'Store Name Required', text: 'Please enter your unique store name.', icon: 'warning' });
+        notifyAlert({ title: 'Store Name Required', text: 'Please enter your unique store or brand name.', icon: 'warning' });
         return;
       }
-    } else if (currentStep === 2) {
-      if (!formData.ownerFullName.trim() || !formData.businessEmail.trim() || !formData.businessPhone.trim()) {
-        notifyAlert({ title: 'Incomplete Details', text: 'Please complete all required owner and contact fields.', icon: 'warning' });
-        return;
-      }
-    } else if (currentStep === 3) {
-      if (!formData.accountTitle.trim() || !formData.accountNumber.trim()) {
-        notifyAlert({ title: 'Bank Info Required', text: 'Please provide valid bank payout account credentials.', icon: 'warning' });
+      if (!formData.businessType) {
+        notifyAlert({ title: 'Business Type Required', text: 'Please select your legal business entity type.', icon: 'warning' });
         return;
       }
     }
 
-    setCurrentStep((prev) => Math.min(4, prev + 1));
-    window.scrollTo({ top: 120, behavior: 'smooth' });
+    // Step 2 Validation
+    else if (currentStep === 2) {
+      if (!formData.ownerFullName.trim()) {
+        notifyAlert({ title: 'Representative Name Required', text: 'Please enter the owner full name.', icon: 'warning' });
+        return;
+      }
+      if (!formData.businessEmail.trim() || !formData.businessEmail.includes('@')) {
+        notifyAlert({ title: 'Valid Email Required', text: 'Please provide a valid official business email address.', icon: 'warning' });
+        return;
+      }
+      if (!formData.businessPhone.trim()) {
+        notifyAlert({ title: 'Phone Number Required', text: 'Please enter your contact mobile number.', icon: 'warning' });
+        return;
+      }
+      if (!formData.password || formData.password.length < 8) {
+        notifyAlert({ title: 'Password Too Short', text: 'Password must be at least 8 characters long.', icon: 'warning' });
+        return;
+      }
+      if (formData.password !== formData.passwordConfirmation) {
+        notifyAlert({ title: 'Password Mismatch', text: 'Password confirmation does not match.', icon: 'warning' });
+        return;
+      }
+      if (!formData.tradeLicenseNumber.trim()) {
+        notifyAlert({ title: 'Trade License Number Required', text: 'Please enter your Trade License or TIN number.', icon: 'warning' });
+        return;
+      }
+      if (!formData.nidOrPassport.trim()) {
+        notifyAlert({ title: 'NID Number Required', text: 'Please enter your National ID or Passport number.', icon: 'warning' });
+        return;
+      }
+      if (!formData.warehouseAddress.trim()) {
+        notifyAlert({ title: 'Pickup Address Required', text: 'Please specify your warehouse or parcel pickup address.', icon: 'warning' });
+        return;
+      }
+    }
+
+    // Step 3 Validation
+    else if (currentStep === 3) {
+      if (formData.payoutMethod === 'Bank Wire Transfer') {
+        if (!formData.accountTitle.trim() || !formData.accountNumber.trim()) {
+          notifyAlert({ title: 'Bank Details Incomplete', text: 'Please provide bank account title and account number.', icon: 'warning' });
+          return;
+        }
+      } else {
+        if (!formData.mobileBankingNumber.trim() || !formData.accountTitle.trim()) {
+          notifyAlert({ title: 'Mobile Banking Incomplete', text: 'Please provide mobile account number and account title.', icon: 'warning' });
+          return;
+        }
+      }
+    }
+
+    goToStep(Math.min(4, currentStep + 1));
   };
 
   const handlePrev = () => {
-    setCurrentStep((prev) => Math.max(1, prev - 1));
-    window.scrollTo({ top: 120, behavior: 'smooth' });
+    setApiError(null);
+    goToStep(Math.max(1, currentStep - 1));
   };
 
-  const handleSubmitApplication = (e: React.FormEvent) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, type: 'trade' | 'nid') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      notifyAlert({ title: 'File Too Large', text: 'File size must be under 10MB.', icon: 'warning' });
+      return;
+    }
+
+    if (type === 'trade') {
+      setTradeLicenseFile(file);
+    } else {
+      setNidFile(file);
+    }
+  };
+
+  const handleSubmitApplication = async (e: React.FormEvent) => {
     e.preventDefault();
+    setApiError(null);
 
     if (!formData.agreedToTerms || !formData.agreedToCommission) {
       notifyAlert({
         title: 'Agreement Required',
-        text: 'Please accept the marketplace seller agreement and commission terms.',
+        text: 'Please accept the marketplace commission terms and seller agreement to proceed.',
         icon: 'warning',
       });
       return;
@@ -176,42 +399,127 @@ export default function VendorRegisterPage() {
 
     setIsSubmitting(true);
 
-    const refNumber = `ZSHOP-REG-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
-    const submissionRecord = {
-      refCode: refNumber,
-      submittedAt: new Date().toLocaleDateString('en-US', {
+    try {
+      // 1. Submit Registration Payload to Laravel Backend
+      const isBank = formData.payoutMethod === 'Bank Wire Transfer';
+      const registerRes = await vendorApi.register({
+        name: formData.ownerFullName.trim(),
+        email: formData.businessEmail.trim(),
+        phone: formData.businessPhone.trim(),
+        password: formData.password,
+        password_confirmation: formData.passwordConfirmation,
+        shop_name: formData.storeName.trim(),
+        business_type: formData.businessType,
+        description: formData.storeBio.trim() || `Category: ${formData.primaryCategory}. Inventory: ${formData.expectedSkuCount}`,
+        business_registration_number: formData.tradeLicenseNumber.trim(),
+        tax_id: formData.nidOrPassport.trim(),
+        address_line_1: formData.warehouseAddress.trim(),
+        city: formData.district,
+        country: 'Bangladesh',
+        bank_name: isBank ? formData.bankName : undefined,
+        branch_name: isBank ? formData.branchName : undefined,
+        account_name: formData.accountTitle.trim(),
+        account_number: isBank ? formData.accountNumber.trim() : undefined,
+        routing_number: isBank ? formData.routingNumber.trim() : undefined,
+        mobile_banking_provider: !isBank ? (formData.payoutMethod.includes('bKash') ? 'bKash' : 'Nagad') : undefined,
+        mobile_banking_number: !isBank ? formData.mobileBankingNumber.trim() : undefined,
+      });
+
+      const token = registerRes.data?.token;
+      let documentsUploadedCount = 0;
+
+      // 2. Upload Trade License Document if attached
+      if (tradeLicenseFile && token) {
+        try {
+          await vendorApi.uploadDocument(
+            token,
+            tradeLicenseFile,
+            'trade_license',
+            formData.tradeLicenseNumber
+          );
+          documentsUploadedCount++;
+        } catch (docErr) {
+          console.warn('Trade license upload warning:', docErr);
+        }
+      }
+
+      // 3. Upload NID Document if attached
+      if (nidFile && token) {
+        try {
+          await vendorApi.uploadDocument(
+            token,
+            nidFile,
+            'nid',
+            formData.nidOrPassport
+          );
+          documentsUploadedCount++;
+        } catch (docErr) {
+          console.warn('NID upload warning:', docErr);
+        }
+      }
+
+      // Clear the temporary draft upon successful submission
+      try {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+
+      const shopData = registerRes.data?.shop || registerRes.data?.vendor;
+      const refCodeId =
+        shopData?.id != null
+          ? String(shopData.id).padStart(5, '0')
+          : shopData?.uuid
+          ? shopData.uuid.slice(-6).toUpperCase()
+          : Math.floor(10000 + Math.random() * 90000);
+      const refNumber = `ZSHOP-VND-${refCodeId}`;
+      const now = new Date().toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-      }),
-      data: formData,
-    };
+      });
 
-    // Save to local storage for persistence
-    try {
-      const existing = JSON.parse(localStorage.getItem('VENDOR_APPLICATIONS') || '[]');
-      localStorage.setItem('VENDOR_APPLICATIONS', JSON.stringify([submissionRecord, ...existing]));
-    } catch {
-      // ignore
-    }
-
-    setTimeout(() => {
-      setIsSubmitting(false);
       setSubmittedData({
         refCode: refNumber,
-        submittedAt: submissionRecord.submittedAt,
+        submittedAt: now,
+        shopName: shopData?.shop_name || formData.storeName,
+        slug: shopData?.slug || formData.storeSlug,
+        email: registerRes.data?.user?.email || formData.businessEmail,
+        phone: registerRes.data?.user?.phone || formData.businessPhone,
+        documentsUploaded: documentsUploadedCount,
       });
 
       notifyAlert({
         title: 'Application Received!',
-        text: `Your seller application ${refNumber} has been successfully submitted! Our merchant verification team will contact you within 24 hours.`,
+        text: `Your seller application has been successfully submitted! A confirmation email has been sent to ${formData.businessEmail}.`,
         icon: 'success',
-        timer: 4000,
+        timer: 4500,
       });
-    }, 800);
+    } catch (err: unknown) {
+      console.error('Vendor registration error:', err);
+      let errorMsg = 'An unexpected error occurred during registration. Please try again.';
+      if (typeof ApiError !== 'undefined' && err instanceof ApiError) {
+        errorMsg = err.message;
+      } else if (err instanceof Error) {
+        errorMsg = err.message;
+      } else if (typeof err === 'object' && err !== null && 'message' in err) {
+        errorMsg = String((err as { message: unknown }).message);
+      }
+
+      setApiError(errorMsg);
+      notifyAlert({
+        title: 'Registration Error',
+        text: errorMsg,
+        icon: 'error',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const sellerPortalUrl = process.env.NEXT_PUBLIC_VENDOR_PANEL_URL || 'http://localhost:3003';
 
   return (
     <div className="bg-surface-gray min-h-screen pb-16">
@@ -247,7 +555,7 @@ export default function VendorRegisterPage() {
                 Launch Your Brand on Z-SHOP
               </h1>
               <p className="text-xs text-white/80 leading-relaxed">
-                Connect with 500,000+ ready shoppers across Bangladesh and global markets. Enjoy automated courier tracking, low 5% commissions, and direct weekly bank payouts.
+                Reach over 500,000 active shoppers across Bangladesh. Enjoy automated courier tracking, low 5% commissions, and direct weekly bank & mobile payouts.
               </p>
             </div>
 
@@ -264,64 +572,123 @@ export default function VendorRegisterPage() {
           </div>
         </div>
 
+        {/* Draft Restored Banner */}
+        {draftRestored && !submittedData && (
+          <div className="p-3.5 bg-sky-50 border border-sky-200 text-sky-900 rounded-xs flex items-center justify-between text-xs animate-fadeIn shadow-2xs">
+            <div className="flex items-center gap-2">
+              <Sparkles size={15} className="text-sky-600 shrink-0" />
+              <span>
+                <strong>Draft Restored:</strong> Your previously entered form data has been safely recovered from your browser.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearDraft}
+              className="text-sky-700 hover:text-sky-900 text-[11px] font-bold underline flex items-center gap-1 shrink-0"
+            >
+              <RotateCcw size={12} />
+              <span>Reset Form</span>
+            </button>
+          </div>
+        )}
+
+        {/* Global Error Banner */}
+        {apiError && (
+          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xs flex items-center justify-between text-xs animate-fadeIn">
+            <div className="flex items-center gap-2">
+              <AlertCircle size={16} className="text-rose-600 shrink-0" />
+              <span>{apiError}</span>
+            </div>
+            <button
+              onClick={() => setApiError(null)}
+              className="text-rose-600 hover:text-rose-800 text-xs font-bold p-1"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
         {submittedData ? (
-          /* Success Screen */
+          /* Professional Seller Welcome & Confirmation Screen */
           <div className="bg-surface p-8 sm:p-12 border border-surface-border shadow-xs text-center space-y-6 animate-fadeIn">
             <div className="w-20 h-20 mx-auto bg-emerald-100 text-emerald-600 flex items-center justify-center rounded-full shadow-inner">
-              <CheckCircle2 size={44} />
+              <CheckCircle2 size={46} />
             </div>
 
             <div className="space-y-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-3 py-1 border border-emerald-200 rounded-2xs inline-block">
-                Application Successfully Logged
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 border border-emerald-200 rounded-2xs inline-block">
+                Seller Account Created & Application Logged
               </span>
               <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-dark">
-                Welcome to the Seller Family!
+                Welcome to the Seller Family, {formData.ownerFullName}!
               </h2>
               <p className="text-xs text-dark-light max-w-lg mx-auto leading-relaxed">
-                We have received your vendor onboarding application for{' '}
-                <strong className="text-dark font-bold">{formData.storeName}</strong>. Our merchant compliance team will verify your trade and identity credentials within 24 business hours.
+                We have registered your store <strong className="text-dark font-bold">{submittedData.shopName}</strong>. An acknowledgement confirmation email has been dispatched to{' '}
+                <strong className="text-dark font-bold">{submittedData.email}</strong>.
               </p>
             </div>
 
-            {/* Reference Tracking Card */}
+            {/* Application Detail Card */}
             <div className="max-w-md mx-auto p-5 bg-surface-gray border border-surface-border rounded-xs text-left space-y-3">
               <div className="flex items-center justify-between border-b border-surface-border pb-2.5">
-                <span className="text-[10px] font-bold uppercase text-dark-light">Application Code:</span>
+                <span className="text-[10px] font-bold uppercase text-dark-light">Application / Vendor Ref:</span>
                 <span className="font-mono font-black text-primary text-sm tracking-wider">
                   {submittedData.refCode}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-xs">
-                <span className="text-dark-muted">Store URL Preview:</span>
-                <span className="font-bold text-dark">zshop.com/vendors/{formData.storeSlug}</span>
+                <span className="text-dark-muted">Store URL Slug:</span>
+                <span className="font-bold text-dark font-mono text-[11px]">
+                  zshop.com/vendors/{submittedData.slug}
+                </span>
               </div>
 
               <div className="flex items-center justify-between text-xs">
-                <span className="text-dark-muted">Submitted At:</span>
-                <span className="text-dark font-medium">{submittedData.submittedAt}</span>
+                <span className="text-dark-muted">Registered Email:</span>
+                <span className="text-dark font-medium">{submittedData.email}</span>
               </div>
 
               <div className="flex items-center justify-between text-xs">
-                <span className="text-dark-muted">Current Status:</span>
-                <span className="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold uppercase rounded-2xs">
+                <span className="text-dark-muted">Contact Phone:</span>
+                <span className="text-dark font-medium">{submittedData.phone}</span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-dark-muted">Documents Attached:</span>
+                <span className="text-emerald-700 font-bold">
+                  {submittedData.documentsUploaded > 0 ? `${submittedData.documentsUploaded} Verified Files Uploaded` : 'Submitted via Form'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-surface-border">
+                <span className="text-dark-muted">Account Status:</span>
+                <span className="px-2.5 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold uppercase rounded-2xs">
                   Pending Document Verification
                 </span>
               </div>
             </div>
 
-            {/* Onboarding Next Steps Timeline */}
+            {/* Email & Next Steps Notification Banner */}
+            <div className="max-w-md mx-auto p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xs text-left text-xs flex items-start gap-3">
+              <Mail size={18} className="text-emerald-600 shrink-0 mt-0.5" />
+              <div>
+                <strong className="block font-bold">Check Your Email Inbox:</strong>
+                <span>We sent an application summary to <strong>{submittedData.email}</strong>. Once approved, you will receive your Seller Portal activation key.</span>
+              </div>
+            </div>
+
+            {/* Onboarding Timeline */}
             <div className="max-w-md mx-auto pt-2 text-left space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-dark">What Happens Next?</h4>
-              <div className="space-y-2.5 text-xs text-dark-muted">
+              <div className="space-y-3 text-xs text-dark-muted">
                 <div className="flex items-start gap-2.5">
                   <div className="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
                     1
                   </div>
                   <div>
-                    <strong className="text-dark block">Compliance Check:</strong>
-                    Our agents verify your Trade License and NID against national databases.
+                    <strong className="text-dark block">Compliance & KYC Verification:</strong>
+                    Our merchant compliance team verifies your Trade License and identity credentials within 24 business hours.
                   </div>
                 </div>
 
@@ -330,8 +697,8 @@ export default function VendorRegisterPage() {
                     2
                   </div>
                   <div>
-                    <strong className="text-dark block">Phone & WhatsApp Verification:</strong>
-                    A dedicated onboarding manager will contact you at {formData.businessPhone}.
+                    <strong className="text-dark block">Onboarding Specialist Check:</strong>
+                    A dedicated merchant support manager will confirm your warehouse pickup details via phone or WhatsApp.
                   </div>
                 </div>
 
@@ -340,18 +707,24 @@ export default function VendorRegisterPage() {
                     3
                   </div>
                   <div>
-                    <strong className="text-dark block">Store Activation & SKU Upload:</strong>
-                    Your store goes live with full multi-vendor search visibility and buyer reviews!
+                    <strong className="text-dark block">Seller Dashboard Access:</strong>
+                    Your store goes live! You can list products, fulfill orders, and receive automated weekly payouts.
                   </div>
                 </div>
               </div>
             </div>
 
+            {/* Actions */}
             <div className="pt-4 flex items-center justify-center gap-4 flex-wrap">
-              <Link href="/" className="sqr-btn !py-2.5 !px-6 text-xs flex items-center gap-2">
-                <span>Return to Homepage</span>
-                <ArrowRight size={14} />
-              </Link>
+              <a
+                href={`${sellerPortalUrl}/login`}
+                target="_blank"
+                rel="noreferrer"
+                className="sqr-btn !py-2.5 !px-6 text-xs flex items-center gap-2 font-bold"
+              >
+                <span>Go to Seller Center Portal</span>
+                <ExternalLink size={14} />
+              </a>
               <Link
                 href="/shop"
                 className="sqr-btn !bg-surface-gray !text-dark hover:!bg-surface-border !border-surface-border !py-2.5 !px-6 text-xs"
@@ -363,29 +736,30 @@ export default function VendorRegisterPage() {
         ) : (
           /* Multi-Step Application Card */
           <div className="bg-surface border border-surface-border shadow-xs">
-            {/* Step Progress Bar (Daraz / Amazon Seller Central Style) */}
+            {/* Step Progress Bar with Clickable Step Tabs */}
             <div className="border-b border-surface-border bg-surface-gray p-4 sm:p-6">
               <div className="grid grid-cols-4 gap-2 sm:gap-4">
                 {[
                   { num: 1, title: 'Store Identity', icon: Store },
-                  { num: 2, title: 'Owner & Legal', icon: User },
+                  { num: 2, title: 'Owner & Account', icon: User },
                   { num: 3, title: 'Bank Payout', icon: CreditCard },
-                  { num: 4, title: 'Review & Terms', icon: FileText },
+                  { num: 4, title: 'KYC & Review', icon: FileText },
                 ].map((step) => {
                   const isDone = currentStep > step.num;
                   const isActive = currentStep === step.num;
-                  const StepIcon = step.icon;
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={step.num}
+                      onClick={() => goToStep(step.num)}
                       className={cn(
-                        'flex items-center gap-2 p-2 border-b-2 transition-all',
+                        'flex items-center gap-2 p-2 border-b-2 transition-all text-left cursor-pointer focus:outline-none',
                         isActive
                           ? 'border-primary text-primary font-bold'
                           : isDone
                           ? 'border-emerald-600 text-emerald-700'
-                          : 'border-transparent text-dark-light'
+                          : 'border-transparent text-dark-light hover:text-dark'
                       )}
                     >
                       <div
@@ -407,7 +781,7 @@ export default function VendorRegisterPage() {
                         </span>
                         <span className="block text-xs font-bold truncate">{step.title}</span>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -424,14 +798,14 @@ export default function VendorRegisterPage() {
                       <span>Step 1: Store Information & Brand Identity</span>
                     </h3>
                     <p className="text-xs text-dark-light mt-0.5">
-                      Enter your public marketplace brand name and customer-facing store details.
+                      Enter your public marketplace brand name and customer-facing store details. Fields marked with <span className="text-rose-500 font-bold">*</span> are required.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Store / Brand Name *
+                        Store / Brand Name <span className="text-rose-500">*</span>
                       </label>
                       <input
                         type="text"
@@ -445,7 +819,7 @@ export default function VendorRegisterPage() {
 
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Auto-Generated Store URL
+                        Auto-Generated Store URL Slug
                       </label>
                       <div className="h-10 px-3 bg-surface-gray border border-surface-border flex items-center text-dark-light truncate rounded-2xs">
                         zshop.com/vendors/
@@ -459,35 +833,30 @@ export default function VendorRegisterPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Legal Business Entity Type *
+                        Legal Business Entity Type <span className="text-rose-500">*</span>
                       </label>
-                      <select
+                      <DropdownSelect
                         value={formData.businessType}
-                        onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs cursor-pointer"
-                      >
-                        <option value="Sole Proprietorship / Individual">Sole Proprietorship / Individual</option>
-                        <option value="Registered Private Limited Company">Registered Private Limited Company</option>
-                        <option value="Partnership Business">Partnership Business</option>
-                        <option value="Official Authorized Brand Distributor">Official Authorized Brand Distributor</option>
-                      </select>
+                        onChange={(val) => updateFormField('businessType', val)}
+                        options={BUSINESS_TYPE_OPTIONS}
+                        labelClassName="normal-case text-xs font-normal text-dark"
+                        triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
+                        contentClassName="w-[--radix-select-trigger-width] min-w-[280px]"
+                      />
                     </div>
 
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Primary Product Category *
+                        Primary Product Category <span className="text-rose-500">*</span>
                       </label>
-                      <select
+                      <DropdownSelect
                         value={formData.primaryCategory}
-                        onChange={(e) => setFormData({ ...formData, primaryCategory: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs cursor-pointer"
-                      >
-                        {MOCK_CATEGORIES.map((c) => (
-                          <option key={c.id} value={c.name}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => updateFormField('primaryCategory', val)}
+                        options={CATEGORY_OPTIONS}
+                        labelClassName="normal-case text-xs font-normal text-dark"
+                        triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
+                        contentClassName="w-[--radix-select-trigger-width] min-w-[240px] max-h-60"
+                      />
                     </div>
                   </div>
 
@@ -496,15 +865,14 @@ export default function VendorRegisterPage() {
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
                         Estimated Ready-to-Ship Inventory (SKUs)
                       </label>
-                      <select
+                      <DropdownSelect
                         value={formData.expectedSkuCount}
-                        onChange={(e) => setFormData({ ...formData, expectedSkuCount: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs cursor-pointer"
-                      >
-                        <option value="1 - 20 Products (Emerging Seller)">1 - 20 Products (Emerging Seller)</option>
-                        <option value="50 - 200 Products (Medium Store)">50 - 200 Products (Medium Store)</option>
-                        <option value="200+ Products (Enterprise / Wholesaler)">200+ Products (Enterprise / Wholesaler)</option>
-                      </select>
+                        onChange={(val) => updateFormField('expectedSkuCount', val)}
+                        options={SKU_OPTIONS}
+                        labelClassName="normal-case text-xs font-normal text-dark"
+                        triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
+                        contentClassName="w-[--radix-select-trigger-width] min-w-[260px]"
+                      />
                     </div>
 
                     <div>
@@ -528,81 +896,51 @@ export default function VendorRegisterPage() {
                       rows={3}
                       placeholder="Tell customers about your product quality, brand heritage, and dispatch warranty..."
                       value={formData.storeBio}
-                      onChange={(e) => setFormData({ ...formData, storeBio: e.target.value })}
+                      onChange={(e) => updateFormField('storeBio', e.target.value)}
                       className="w-full p-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
                     />
                   </div>
                 </div>
               )}
 
-              {/* STEP 2: Owner & Legal Details */}
+              {/* STEP 2: Owner, Account Credentials & Address */}
               {currentStep === 2 && (
                 <div className="space-y-6 animate-fadeIn">
                   <div className="border-b border-surface-border pb-3">
                     <h3 className="text-base font-bold uppercase tracking-tight text-dark flex items-center gap-2">
                       <User size={18} className="text-primary" />
-                      <span>Step 2: Business Representative & Legal Compliance</span>
+                      <span>Step 2: Business Representative & Account Credentials</span>
                     </h3>
                     <p className="text-xs text-dark-light mt-0.5">
-                      Required by Bangladesh trade laws and marketplace trust & safety regulations.
+                      These credentials will be used to sign in to your Seller Portal. Required fields are marked with <span className="text-rose-500 font-bold">*</span>.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Owner / Representative Full Name *
+                        Owner / Representative Full Name <span className="text-rose-500">*</span>
                       </label>
                       <input
                         type="text"
                         required
                         placeholder="As shown on National ID"
                         value={formData.ownerFullName}
-                        onChange={(e) => setFormData({ ...formData, ownerFullName: e.target.value })}
+                        onChange={(e) => updateFormField('ownerFullName', e.target.value)}
                         className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
                       />
                     </div>
 
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        National ID (NID) / Passport Number *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="10 or 17 digit NID number"
-                        value={formData.nidOrPassport}
-                        onChange={(e) => setFormData({ ...formData, nidOrPassport: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Official Business Email Address *
+                        Official Business Email Address <span className="text-rose-500">*</span>
                       </label>
                       <input
                         type="email"
                         required
                         placeholder="seller@yourcompany.com"
                         value={formData.businessEmail}
-                        onChange={(e) => setFormData({ ...formData, businessEmail: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Official Contact Mobile Number *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        placeholder="+880 1700-000000"
-                        value={formData.businessPhone}
-                        onChange={(e) => setFormData({ ...formData, businessPhone: e.target.value })}
+                        onChange={(e) => updateFormField('businessEmail', e.target.value)}
                         className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
                       />
                     </div>
@@ -611,53 +949,146 @@ export default function VendorRegisterPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Trade License / TIN Registration Number *
+                        Official Contact Mobile Number <span className="text-rose-500">*</span>
                       </label>
                       <input
-                        type="text"
+                        type="tel"
                         required
-                        placeholder="TRAD/DNCC/012948/2026"
-                        value={formData.tradeLicenseNumber}
-                        onChange={(e) => setFormData({ ...formData, tradeLicenseNumber: e.target.value })}
+                        placeholder="+880 1700-000000"
+                        value={formData.businessPhone}
+                        onChange={(e) => updateFormField('businessPhone', e.target.value)}
                         className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
                       />
                     </div>
 
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Warehouse District / City *
+                        Warehouse District / City <span className="text-rose-500">*</span>
                       </label>
-                      <select
+                      <DropdownSelect
                         value={formData.district}
-                        onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs cursor-pointer"
-                      >
-                        {DISTRICTS.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => updateFormField('district', val)}
+                        options={DISTRICT_OPTIONS}
+                        labelClassName="normal-case text-xs font-normal text-dark"
+                        triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
+                        contentClassName="w-[--radix-select-trigger-width] min-w-[200px] max-h-60"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Password & Confirm Password */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 p-4 bg-surface-gray border border-surface-border rounded-xs">
+                    <div>
+                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                        Seller Account Password <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          placeholder="Minimum 8 characters"
+                          value={formData.password}
+                          onChange={(e) => updateFormField('password', e.target.value)}
+                          className="w-full h-10 px-3 pr-9 border border-surface-border focus:border-primary focus:outline-none bg-surface rounded-2xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-dark-light hover:text-dark focus:outline-none"
+                        >
+                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                      <span className="text-[10px] text-dark-light mt-1 block">
+                        Used to log in to the Seller Center.
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                        Confirm Password <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          required
+                          placeholder="Re-enter password"
+                          value={formData.passwordConfirmation}
+                          onChange={(e) => updateFormField('passwordConfirmation', e.target.value)}
+                          className="w-full h-10 px-3 pr-9 border border-surface-border focus:border-primary focus:outline-none bg-surface rounded-2xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-dark-light hover:text-dark focus:outline-none"
+                        >
+                          {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                      {formData.password && formData.passwordConfirmation && (
+                        <span
+                          className={cn(
+                            'text-[10px] mt-1 block font-medium',
+                            formData.password === formData.passwordConfirmation
+                              ? 'text-emerald-600'
+                              : 'text-rose-600'
+                          )}
+                        >
+                          {formData.password === formData.passwordConfirmation
+                            ? 'Passwords match'
+                            : 'Passwords do not match'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                        Trade License / TIN Registration Number <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="TRAD/DNCC/012948/2026"
+                        value={formData.tradeLicenseNumber}
+                        onChange={(e) => updateFormField('tradeLicenseNumber', e.target.value)}
+                        className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                        National ID (NID) / Passport Number <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="10 or 17 digit NID number"
+                        value={formData.nidOrPassport}
+                        onChange={(e) => updateFormField('nidOrPassport', e.target.value)}
+                        className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
+                      />
                     </div>
                   </div>
 
                   <div>
                     <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                      Warehouse / Courier Pickup & Return Address *
+                      Warehouse / Courier Pickup & Return Address <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       placeholder="Road / House / Area for courier parcel pickup"
                       value={formData.warehouseAddress}
-                      onChange={(e) => setFormData({ ...formData, warehouseAddress: e.target.value })}
+                      onChange={(e) => updateFormField('warehouseAddress', e.target.value)}
                       className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
                     />
                   </div>
                 </div>
               )}
 
-              {/* STEP 3: Bank Payout & Settlement */}
+              {/* STEP 3: Settlement Bank & Payout Configuration */}
               {currentStep === 3 && (
                 <div className="space-y-6 animate-fadeIn">
                   <div className="border-b border-surface-border pb-3">
@@ -666,85 +1097,24 @@ export default function VendorRegisterPage() {
                       <span>Step 3: Settlement Bank & Payout Configuration</span>
                     </h3>
                     <p className="text-xs text-dark-light mt-0.5">
-                      Your marketplace order proceeds will be automatically wired to this account.
+                      Your marketplace order proceeds will be automatically wired to this account. Required fields marked with <span className="text-rose-500 font-bold">*</span>.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Payout Channel *
+                        Payout Channel <span className="text-rose-500">*</span>
                       </label>
-                      <select
+                      <DropdownSelect
                         value={formData.payoutMethod}
-                        onChange={(e) => setFormData({ ...formData, payoutMethod: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs cursor-pointer"
-                      >
-                        <option value="Bank Wire Transfer">Direct Bank Wire (BEFTN / NPSB)</option>
-                        <option value="bKash Merchant Settlement">bKash Merchant Disbursement</option>
-                        <option value="Nagad Merchant Settlement">Nagad Merchant Disbursement</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Bank Name *
-                      </label>
-                      <select
-                        value={formData.bankName}
-                        onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs cursor-pointer"
-                      >
-                        {BD_BANKS.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Bank Account Title (Exact Name) *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Nova Audio Labs Ltd."
-                        value={formData.accountTitle}
-                        onChange={(e) => setFormData({ ...formData, accountTitle: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Bank Account Number / IBAN *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. 1102948573001"
-                        value={formData.accountNumber}
-                        onChange={(e) => setFormData({ ...formData, accountNumber: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Branch Name
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Gulshan Branch"
-                        value={formData.branchName}
-                        onChange={(e) => setFormData({ ...formData, branchName: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
+                        onChange={(val) =>
+                          updateFormField('payoutMethod', val as VendorApplicationData['payoutMethod'])
+                        }
+                        options={PAYOUT_METHOD_OPTIONS}
+                        labelClassName="normal-case text-xs font-medium text-dark"
+                        triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
+                        contentClassName="w-[--radix-select-trigger-width] min-w-[260px]"
                       />
                     </div>
 
@@ -752,21 +1122,129 @@ export default function VendorRegisterPage() {
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
                         Payout Frequency Cycle
                       </label>
-                      <select
+                      <DropdownSelect
                         value={formData.payoutFrequency}
-                        onChange={(e) => setFormData({ ...formData, payoutFrequency: e.target.value })}
-                        className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs cursor-pointer"
-                      >
-                        <option value="Weekly (Every Monday)">Weekly (Disbursed Every Monday)</option>
-                        <option value="Bi-Weekly (1st and 15th)">Bi-Weekly (1st and 15th of month)</option>
-                        <option value="Monthly (End of Month)">Monthly</option>
-                      </select>
+                        onChange={(val) => updateFormField('payoutFrequency', val)}
+                        options={PAYOUT_FREQUENCY_OPTIONS}
+                        labelClassName="normal-case text-xs font-normal text-dark"
+                        triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
+                        contentClassName="w-[--radix-select-trigger-width] min-w-[240px]"
+                      />
                     </div>
                   </div>
+
+                  {formData.payoutMethod === 'Bank Wire Transfer' ? (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                          <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                            Bank Name <span className="text-rose-500">*</span>
+                          </label>
+                          <DropdownSelect
+                            value={formData.bankName}
+                            onChange={(val) => updateFormField('bankName', val)}
+                            options={BANK_OPTIONS}
+                            labelClassName="normal-case text-xs font-normal text-dark"
+                            triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
+                            contentClassName="w-[--radix-select-trigger-width] min-w-[240px] max-h-60"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                            Branch Name
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Gulshan Branch"
+                            value={formData.branchName}
+                            onChange={(e) => updateFormField('branchName', e.target.value)}
+                            className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                          <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                            Bank Account Title (Exact Name) <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. Nova Audio Labs Ltd."
+                            value={formData.accountTitle}
+                            onChange={(e) => updateFormField('accountTitle', e.target.value)}
+                            className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                            Bank Account Number / IBAN <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. 1102948573001"
+                            value={formData.accountNumber}
+                            onChange={(e) => updateFormField('accountNumber', e.target.value)}
+                            className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                          <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                            Routing Number (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="9 digit routing number"
+                            value={formData.routingNumber}
+                            onChange={(e) => updateFormField('routingNumber', e.target.value)}
+                            className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    /* Mobile Banking Form (bKash / Nagad) */
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 p-4 bg-surface-gray border border-surface-border rounded-xs">
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                          {formData.payoutMethod.includes('bKash') ? 'bKash' : 'Nagad'} Account Number <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="e.g. 01700-000000"
+                          value={formData.mobileBankingNumber}
+                          onChange={(e) => updateFormField('mobileBankingNumber', e.target.value)}
+                          className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                          Registered Account Holder Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Full name as on mobile account"
+                          value={formData.accountTitle}
+                          onChange={(e) => updateFormField('accountTitle', e.target.value)}
+                          className="w-full h-10 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none rounded-2xs"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* STEP 4: Review, Documents & Seller Agreement */}
+              {/* STEP 4: Review, KYC Documents & Seller Agreement */}
               {currentStep === 4 && (
                 <div className="space-y-6 animate-fadeIn">
                   <div className="border-b border-surface-border pb-3">
@@ -775,7 +1253,7 @@ export default function VendorRegisterPage() {
                       <span>Step 4: Application Review & Service Level Agreement</span>
                     </h3>
                     <p className="text-xs text-dark-light mt-0.5">
-                      Confirm your submitted details and agree to standard marketplace seller guidelines.
+                      Confirm your submitted details, attach verification documents, and accept marketplace terms.
                     </p>
                   </div>
 
@@ -790,7 +1268,7 @@ export default function VendorRegisterPage() {
                         <span className="text-dark-light block text-[10px] uppercase font-bold">Store:</span>
                         <span className="font-bold text-dark">{formData.storeName || 'N/A'}</span>
                         <span className="text-dark-light text-[11px] block">
-                          Category: {formData.primaryCategory}
+                          Entity: {formData.businessType}
                         </span>
                       </div>
 
@@ -803,10 +1281,14 @@ export default function VendorRegisterPage() {
                       </div>
 
                       <div>
-                        <span className="text-dark-light block text-[10px] uppercase font-bold">Settlement Account:</span>
-                        <span className="font-bold text-dark">{formData.bankName}</span>
+                        <span className="text-dark-light block text-[10px] uppercase font-bold">Settlement Channel:</span>
+                        <span className="font-bold text-dark">
+                          {formData.payoutMethod === 'Bank Wire Transfer'
+                            ? `${formData.bankName} (${formData.accountNumber})`
+                            : `${formData.payoutMethod} (${formData.mobileBankingNumber})`}
+                        </span>
                         <span className="text-dark-light text-[11px] block">
-                          A/C: {formData.accountNumber} ({formData.accountTitle})
+                          Account: {formData.accountTitle}
                         </span>
                       </div>
 
@@ -820,44 +1302,95 @@ export default function VendorRegisterPage() {
                     </div>
                   </div>
 
-                  {/* Document Upload Proof Mockups */}
+                  {/* Real KYC Document Uploads */}
                   <div className="space-y-3">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-dark">
-                      Verification Documents
+                      KYC Verification Documents (Optional or Recommended)
                     </h4>
+                    <p className="text-[11px] text-dark-light">
+                      Attaching verification files now accelerates your shop approval within 24 hours. (PDF, JPG, PNG up to 10MB)
+                    </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="p-4 border border-dashed border-emerald-400 bg-emerald-50/50 rounded-xs flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                            <Check size={16} />
-                          </div>
-                          <div>
-                            <span className="font-bold text-xs text-dark block">Trade License / Tax PDF</span>
-                            <span className="text-[10px] text-emerald-700 font-medium">
-                              {formData.tradeLicenseNumber || 'Trade_License_Proof.pdf'} (Attached)
+                      {/* Trade License File Input */}
+                      <div className="p-4 border border-dashed border-surface-border hover:border-primary/50 bg-surface-gray/50 rounded-xs space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-xs text-dark">Trade License Document</span>
+                          {tradeLicenseFile && (
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-2xs">
+                              Attached
                             </span>
-                          </div>
+                          )}
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 border border-emerald-200 rounded-2xs">
-                          Ready
+
+                        {tradeLicenseFile ? (
+                          <div className="flex items-center justify-between p-2 bg-white border border-surface-border rounded-2xs text-xs">
+                            <span className="truncate max-w-[180px] font-medium text-dark">
+                              {tradeLicenseFile.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setTradeLicenseFile(null)}
+                              className="text-rose-600 hover:text-rose-800 text-[11px] font-bold"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="flex items-center justify-center gap-2 py-3 px-2 border border-surface-border bg-white rounded-2xs cursor-pointer hover:bg-surface-gray text-dark-light hover:text-dark transition-colors">
+                            <Upload size={14} className="text-primary" />
+                            <span className="text-[11px] font-semibold">Choose Trade License PDF / Image</span>
+                            <input
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              className="hidden"
+                              onChange={(e) => handleFileChange(e, 'trade')}
+                            />
+                          </label>
+                        )}
+                        <span className="text-[10px] text-dark-light block">
+                          Doc Ref: {formData.tradeLicenseNumber || 'Not specified'}
                         </span>
                       </div>
 
-                      <div className="p-4 border border-dashed border-emerald-400 bg-emerald-50/50 rounded-xs flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                            <Check size={16} />
-                          </div>
-                          <div>
-                            <span className="font-bold text-xs text-dark block">National ID / Passport Scan</span>
-                            <span className="text-[10px] text-emerald-700 font-medium">
-                              NID_{formData.nidOrPassport || 'Scan_Proof.jpg'} (Attached)
+                      {/* NID File Input */}
+                      <div className="p-4 border border-dashed border-surface-border hover:border-primary/50 bg-surface-gray/50 rounded-xs space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-xs text-dark">National ID / Passport Scan</span>
+                          {nidFile && (
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-2xs">
+                              Attached
                             </span>
-                          </div>
+                          )}
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 border border-emerald-200 rounded-2xs">
-                          Ready
+
+                        {nidFile ? (
+                          <div className="flex items-center justify-between p-2 bg-white border border-surface-border rounded-2xs text-xs">
+                            <span className="truncate max-w-[180px] font-medium text-dark">
+                              {nidFile.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setNidFile(null)}
+                              className="text-rose-600 hover:text-rose-800 text-[11px] font-bold"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="flex items-center justify-center gap-2 py-3 px-2 border border-surface-border bg-white rounded-2xs cursor-pointer hover:bg-surface-gray text-dark-light hover:text-dark transition-colors">
+                            <Upload size={14} className="text-primary" />
+                            <span className="text-[11px] font-semibold">Choose NID Card Scan / Photo</span>
+                            <input
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              className="hidden"
+                              onChange={(e) => handleFileChange(e, 'nid')}
+                            />
+                          </label>
+                        )}
+                        <span className="text-[10px] text-dark-light block">
+                          NID No: {formData.nidOrPassport || 'Not specified'}
                         </span>
                       </div>
                     </div>
@@ -875,11 +1408,11 @@ export default function VendorRegisterPage() {
                         <input
                           type="checkbox"
                           checked={formData.agreedToCommission}
-                          onChange={(e) => setFormData({ ...formData, agreedToCommission: e.target.checked })}
+                          onChange={(e) => updateFormField('agreedToCommission', e.target.checked)}
                           className="accent-primary w-4 h-4 mt-0.5 shrink-0"
                         />
                         <span>
-                          I agree to the standard <strong className="text-dark">5% - 10% marketplace commission</strong> deducted automatically from successfully delivered customer orders. There are zero listing fees or monthly subscription charges.
+                          I agree to the standard <strong className="text-dark">5% - 10% marketplace commission</strong> deducted automatically from successfully delivered customer orders. There are zero listing fees or monthly subscription charges. <span className="text-rose-500 font-bold">*</span>
                         </span>
                       </label>
 
@@ -887,11 +1420,11 @@ export default function VendorRegisterPage() {
                         <input
                           type="checkbox"
                           checked={formData.agreedToTerms}
-                          onChange={(e) => setFormData({ ...formData, agreedToTerms: e.target.checked })}
+                          onChange={(e) => updateFormField('agreedToTerms', e.target.checked)}
                           className="accent-primary w-4 h-4 mt-0.5 shrink-0"
                         />
                         <span>
-                          I confirm that all sold items are authentic and covered by warranty. I commit to packing and handing over customer orders to the courier within <strong className="text-dark">48 hours</strong> and adhering to the <strong className="text-dark">Marketplace Seller Code of Conduct</strong>.
+                          I confirm that all sold items are authentic and covered by warranty. I commit to packing and handing over customer orders to the courier within <strong className="text-dark">48 hours</strong> and adhering to the <strong className="text-dark">Marketplace Seller Code of Conduct</strong>. <span className="text-rose-500 font-bold">*</span>
                         </span>
                       </label>
                     </div>

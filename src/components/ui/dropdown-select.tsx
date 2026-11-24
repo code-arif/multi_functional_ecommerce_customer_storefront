@@ -18,6 +18,7 @@ export interface DropdownSelectProps {
   placeholder?: string;
   triggerClassName?: string;
   contentClassName?: string;
+  labelClassName?: string;
   disabled?: boolean;
   ariaLabel?: string;
 }
@@ -29,6 +30,7 @@ export const DropdownSelect: React.FC<DropdownSelectProps> = ({
   placeholder = 'Select option...',
   triggerClassName,
   contentClassName,
+  labelClassName,
   disabled = false,
   ariaLabel = 'Select option',
 }) => {
@@ -43,11 +45,11 @@ export const DropdownSelect: React.FC<DropdownSelectProps> = ({
       <SelectPrimitive.Trigger
         aria-label={ariaLabel}
         className={cn(
-          'h-10 px-3 bg-surface-gray border-r border-surface-border text-xs font-semibold text-dark flex items-center justify-between gap-1.5 focus:outline-none cursor-pointer transition-colors hover:bg-surface-light select-none group',
+          'h-10 px-3 bg-surface border border-surface-border text-xs font-medium text-dark flex items-center justify-between gap-1.5 focus:outline-none focus:border-primary cursor-pointer transition-colors hover:bg-surface-gray/50 select-none group rounded-2xs',
           triggerClassName
         )}
       >
-        <span className="truncate uppercase text-left">
+        <span className={cn('truncate text-left', labelClassName || 'uppercase')}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <SelectPrimitive.Icon asChild>

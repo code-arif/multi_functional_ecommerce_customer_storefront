@@ -25,3 +25,78 @@ export interface Vendor {
   description?: string;
   scorecard?: VendorScorecard;
 }
+
+export interface VendorRegisterPayload {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  password_confirmation: string;
+  shop_name: string;
+  business_type?: string;
+  description?: string;
+  business_registration_number?: string;
+  tax_id?: string;
+  website?: string;
+  address_line_1?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  bank_name?: string;
+  branch_name?: string;
+  account_name?: string;
+  account_number?: string;
+  routing_number?: string;
+  mobile_banking_provider?: string;
+  mobile_banking_number?: string;
+}
+
+export interface VendorRegisterResponse {
+  success: boolean;
+  message: string;
+  data: {
+    user: {
+      id?: number;
+      uuid?: string;
+      name: string;
+      email: string;
+      phone?: string;
+      role?: string;
+    };
+    shop?: {
+      id?: number;
+      uuid: string;
+      shop_name: string;
+      slug: string;
+      email: string;
+      phone?: string;
+      status: string;
+      created_at: string;
+    };
+    vendor?: {
+      id?: number;
+      uuid: string;
+      shop_name: string;
+      slug: string;
+      email: string;
+      phone?: string;
+      status: string;
+      created_at: string;
+    };
+    token: string;
+  };
+}
+
+export interface VendorDocumentUploadResponse {
+  success: boolean;
+  message: string;
+  data: {
+    id: number;
+    uuid: string;
+    type: string;
+    document_path: string;
+    document_number?: string;
+    status: string;
+  };
+}
