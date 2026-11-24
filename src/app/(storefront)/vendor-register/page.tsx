@@ -33,11 +33,13 @@ import {
   ExternalLink,
   X,
   RotateCcw,
+  Loader2,
 } from 'lucide-react';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { cn } from '@/lib/utils';
 import { notifyAlert } from '@/lib/sweetalert';
 import { vendorApi } from '@/lib/api/modules/vendor.api';
+import { categoryApi } from '@/lib/api/modules/category.api';
 import { ApiError } from '@/lib/api/client';
 import { DropdownSelect } from '@/components/ui';
 
@@ -119,16 +121,71 @@ const DISTRICTS = [
 ];
 
 const BD_BANKS = [
-  'City Bank',
+  // Leading Commercial & Settlement Banks
   'BRAC Bank',
-  'Dutch-Bangla Bank',
+  'City Bank',
+  'Dutch-Bangla Bank (DBBL)',
   'Eastern Bank (EBL)',
-  'Dhaka Bank',
-  'Standard Chartered',
-  'Islami Bank Bangladesh',
+  'Islami Bank Bangladesh (IBBL)',
   'Mutual Trust Bank (MTB)',
-  'United Commercial Bank (UCB)',
   'Prime Bank',
+  'Standard Chartered Bank',
+  'United Commercial Bank (UCB)',
+  'Dhaka Bank',
+  'Bank Asia',
+  'Pubali Bank',
+  'Sonali Bank',
+
+  // Scheduled Commercial & Islamic Banks
+  'Agrani Bank',
+  'Al-Arafah Islami Bank',
+  'Bangladesh Development Bank (BDBL)',
+  'Bangladesh Krishi Bank (BKB)',
+  'Bank Alfalah',
+  'BASIC Bank',
+  'Bengal Commercial Bank',
+  'Citizens Bank',
+  'Citibank N.A.',
+  'Commercial Bank of Ceylon',
+  'Community Bank Bangladesh',
+  'EXIM Bank',
+  'First Security Islami Bank (FSIB)',
+  'Global Islami Bank',
+  'Habib Bank Limited',
+  'HSBC Bangladesh',
+  'ICB Islamic Bank',
+  'IFIC Bank',
+  'Jamuna Bank',
+  'Janata Bank',
+  'Meghna Bank',
+  'Mercantile Bank',
+  'Midland Bank',
+  'Modhumoti Bank',
+  'National Bank (NBL)',
+  'National Bank of Pakistan',
+  'NCC Bank',
+  'NRB Bank',
+  'NRB Commercial Bank (NRBC)',
+  'ONE Bank',
+  'Padma Bank',
+  'Probashi Kollyan Bank',
+  'Rajshahi Krishi Unnayan Bank (RAKUB)',
+  'Rupali Bank',
+  'SBAC Bank (South Bangla Agriculture & Commerce)',
+  'Shahjalal Islami Bank',
+  'Shimanto Bank',
+  'Social Islami Bank (SIBL)',
+  'Southeast Bank',
+  'Standard Bank',
+  'State Bank of India (SBI)',
+  'The Premier Bank',
+  'Trust Bank',
+  'Union Bank',
+  'Uttara Bank',
+  'Woori Bank',
+
+  // Custom Scheduled Bank Option
+  'Other Scheduled Bank',
 ];
 
 const BUSINESS_TYPE_OPTIONS = [
@@ -136,9 +193,10 @@ const BUSINESS_TYPE_OPTIONS = [
   { label: 'Registered Private Limited Company', value: 'Registered Private Limited Company' },
   { label: 'Partnership Business', value: 'Partnership Business' },
   { label: 'Official Authorized Brand Distributor', value: 'Official Authorized Brand Distributor' },
+  { label: 'Other (Specify your business entity)', value: 'Other' },
 ];
 
-const CATEGORY_OPTIONS = MOCK_CATEGORIES.map((c) => ({
+const DEFAULT_CATEGORY_OPTIONS = MOCK_CATEGORIES.map((c) => ({
   label: c.name,
   value: c.name,
 }));
@@ -147,6 +205,7 @@ const SKU_OPTIONS = [
   { label: '1 - 20 Products (Emerging Seller)', value: '1 - 20 Products (Emerging Seller)' },
   { label: '50 - 200 Products (Medium Store)', value: '50 - 200 Products (Medium Store)' },
   { label: '200+ Products (Enterprise / Wholesaler)', value: '200+ Products (Enterprise / Wholesaler)' },
+  { label: 'Other (Specify custom volume / batch size)', value: 'Other' },
 ];
 
 const DISTRICT_OPTIONS = DISTRICTS.map((d) => ({
@@ -167,13 +226,18 @@ const PAYOUT_FREQUENCY_OPTIONS = [
 ];
 
 const BANK_OPTIONS = BD_BANKS.map((b) => ({
-  label: b,
+  label: b === 'Other Scheduled Bank' ? 'Other Scheduled Bank (Specify manually)' : b,
   value: b,
 }));
 
 export default function VendorRegisterPage() {
   const [currentStep, setCurrentStep] = React.useState<number>(1);
   const [formData, setFormData] = React.useState<VendorApplicationData>(INITIAL_DATA);
+  const [categories, setCategories] = React.useState<Array<{ label: string; value: string }>>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = React.useState(true);
+  const [businessTypeCustom, setBusinessTypeCustom] = React.useState('');
+  const [expectedSkuCountCustom, setExpectedSkuCountCustom] = React.useState('');
+  const [customBankName, setCustomBankName] = React.useState('');
   const [tradeLicenseFile, setTradeLicenseFile] = React.useState<File | null>(null);
   const [nidFile, setNidFile] = React.useState<File | null>(null);
   const [showPassword, setShowPassword] = React.useState(false);
@@ -191,6 +255,49 @@ export default function VendorRegisterPage() {
     phone: string;
     documentsUploaded: number;
   } | null>(null);
+
+  // Fetch dynamic product categories from backend API
+  React.useEffect(() => {
+    let isMounted = true;
+    async function loadDynamicCategories() {
+      try {
+        setIsLoadingCategories(true);
+        const res = await categoryApi.getCategories();
+        if (isMounted && res?.data && Array.isArray(res.data) && res.data.length > 0) {
+          const opts = res.data.map((cat) => ({
+            label: cat.name,
+            value: cat.name,
+          }));
+          setCategories(opts);
+
+          // If current category is default fallback or empty, align with first fetched category
+          setFormData((prev) => {
+            const exists = opts.some((o) => o.value === prev.primaryCategory);
+            if (!exists && opts[0]) {
+              return { ...prev, primaryCategory: opts[0].value };
+            }
+            return prev;
+          });
+        } else if (isMounted) {
+          setCategories(DEFAULT_CATEGORY_OPTIONS);
+        }
+      } catch (err) {
+        console.warn('Could not fetch categories from backend, using default fallback categories:', err);
+        if (isMounted) {
+          setCategories(DEFAULT_CATEGORY_OPTIONS);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingCategories(false);
+        }
+      }
+    }
+
+    loadDynamicCategories();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Synchronize step with URL query parameter on mount and popstate
   React.useEffect(() => {
@@ -223,6 +330,15 @@ export default function VendorRegisterPage() {
             password: '',
             passwordConfirmation: '',
           }));
+          if (parsed.businessTypeCustom) {
+            setBusinessTypeCustom(parsed.businessTypeCustom);
+          }
+          if (parsed.expectedSkuCountCustom) {
+            setExpectedSkuCountCustom(parsed.expectedSkuCountCustom);
+          }
+          if (parsed.customBankName) {
+            setCustomBankName(parsed.customBankName);
+          }
           setDraftRestored(true);
         }
       }
@@ -232,11 +348,20 @@ export default function VendorRegisterPage() {
   }, []);
 
   // Save draft helper
-  const saveDraft = (data: VendorApplicationData) => {
+  const saveDraft = (
+    data: VendorApplicationData,
+    customOverrides?: { bTypeCustom?: string; skuCustom?: string; bankCustom?: string }
+  ) => {
     try {
       if (typeof window === 'undefined') return;
       const { password, passwordConfirmation, ...draftData } = data;
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftData));
+      const fullDraft = {
+        ...draftData,
+        businessTypeCustom: customOverrides?.bTypeCustom ?? businessTypeCustom,
+        expectedSkuCountCustom: customOverrides?.skuCustom ?? expectedSkuCountCustom,
+        customBankName: customOverrides?.bankCustom ?? customBankName,
+      };
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(fullDraft));
     } catch (err) {
       console.warn('Could not save draft:', err);
     }
@@ -287,6 +412,9 @@ export default function VendorRegisterPage() {
     try {
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       setFormData(INITIAL_DATA);
+      setBusinessTypeCustom('');
+      setExpectedSkuCountCustom('');
+      setCustomBankName('');
       setDraftRestored(false);
       notifyAlert({ title: 'Draft Cleared', text: 'Form has been reset.', icon: 'info' });
     } catch {
@@ -305,6 +433,14 @@ export default function VendorRegisterPage() {
       }
       if (!formData.businessType) {
         notifyAlert({ title: 'Business Type Required', text: 'Please select your legal business entity type.', icon: 'warning' });
+        return;
+      }
+      if (formData.businessType === 'Other' && !businessTypeCustom.trim()) {
+        notifyAlert({ title: 'Business Entity Required', text: 'Please specify your custom legal business entity type.', icon: 'warning' });
+        return;
+      }
+      if (formData.expectedSkuCount === 'Other' && !expectedSkuCountCustom.trim()) {
+        notifyAlert({ title: 'Inventory Volume Required', text: 'Please specify your estimated ready inventory volume.', icon: 'warning' });
         return;
       }
     }
@@ -348,6 +484,10 @@ export default function VendorRegisterPage() {
     // Step 3 Validation
     else if (currentStep === 3) {
       if (formData.payoutMethod === 'Bank Wire Transfer') {
+        if (formData.bankName === 'Other Scheduled Bank' && !customBankName.trim()) {
+          notifyAlert({ title: 'Bank Name Required', text: 'Please specify the name of your scheduled bank.', icon: 'warning' });
+          return;
+        }
         if (!formData.accountTitle.trim() || !formData.accountNumber.trim()) {
           notifyAlert({ title: 'Bank Details Incomplete', text: 'Please provide bank account title and account number.', icon: 'warning' });
           return;
@@ -402,6 +542,13 @@ export default function VendorRegisterPage() {
     try {
       // 1. Submit Registration Payload to Laravel Backend
       const isBank = formData.payoutMethod === 'Bank Wire Transfer';
+      const resolvedBusinessType =
+        formData.businessType === 'Other' ? businessTypeCustom.trim() : formData.businessType;
+      const resolvedSkuCount =
+        formData.expectedSkuCount === 'Other' ? expectedSkuCountCustom.trim() : formData.expectedSkuCount;
+      const resolvedBankName =
+        formData.bankName === 'Other Scheduled Bank' ? customBankName.trim() : formData.bankName;
+
       const registerRes = await vendorApi.register({
         name: formData.ownerFullName.trim(),
         email: formData.businessEmail.trim(),
@@ -409,14 +556,16 @@ export default function VendorRegisterPage() {
         password: formData.password,
         password_confirmation: formData.passwordConfirmation,
         shop_name: formData.storeName.trim(),
-        business_type: formData.businessType,
-        description: formData.storeBio.trim() || `Category: ${formData.primaryCategory}. Inventory: ${formData.expectedSkuCount}`,
+        business_type: resolvedBusinessType,
+        description:
+          formData.storeBio.trim() ||
+          `Category: ${formData.primaryCategory}. Inventory: ${resolvedSkuCount}`,
         business_registration_number: formData.tradeLicenseNumber.trim(),
         tax_id: formData.nidOrPassport.trim(),
         address_line_1: formData.warehouseAddress.trim(),
         city: formData.district,
         country: 'Bangladesh',
-        bank_name: isBank ? formData.bankName : undefined,
+        bank_name: isBank ? resolvedBankName : undefined,
         branch_name: isBank ? formData.branchName : undefined,
         account_name: formData.accountTitle.trim(),
         account_number: isBank ? formData.accountNumber.trim() : undefined,
@@ -831,28 +980,61 @@ export default function VendorRegisterPage() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {/* Legal Business Entity Type with "Other" Option */}
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
                         Legal Business Entity Type <span className="text-rose-500">*</span>
                       </label>
                       <DropdownSelect
                         value={formData.businessType}
-                        onChange={(val) => updateFormField('businessType', val)}
+                        onChange={(val) => {
+                          updateFormField('businessType', val);
+                          if (val !== 'Other') {
+                            setBusinessTypeCustom('');
+                          }
+                        }}
                         options={BUSINESS_TYPE_OPTIONS}
                         labelClassName="normal-case text-xs font-normal text-dark"
                         triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
                         contentClassName="w-[--radix-select-trigger-width] min-w-[280px]"
                       />
+                      {formData.businessType === 'Other' && (
+                        <div className="mt-2.5 animate-fadeIn">
+                          <label className="block font-semibold uppercase text-[9px] text-dark-light mb-1">
+                            Specify Custom Business Entity <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. Public Limited Company / Cooperative / Foreign Branch"
+                            value={businessTypeCustom}
+                            onChange={(e) => {
+                              setBusinessTypeCustom(e.target.value);
+                              saveDraft(formData, { bTypeCustom: e.target.value });
+                            }}
+                            className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs bg-surface"
+                          />
+                        </div>
+                      )}
                     </div>
 
+                    {/* Dynamic Primary Product Category */}
                     <div>
-                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
-                        Primary Product Category <span className="text-rose-500">*</span>
-                      </label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light">
+                          Primary Product Category <span className="text-rose-500">*</span>
+                        </label>
+                        {isLoadingCategories && (
+                          <span className="text-[10px] text-primary flex items-center gap-1 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping" />
+                            Loading categories...
+                          </span>
+                        )}
+                      </div>
                       <DropdownSelect
                         value={formData.primaryCategory}
                         onChange={(val) => updateFormField('primaryCategory', val)}
-                        options={CATEGORY_OPTIONS}
+                        options={categories.length > 0 ? categories : DEFAULT_CATEGORY_OPTIONS}
                         labelClassName="normal-case text-xs font-normal text-dark"
                         triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
                         contentClassName="w-[--radix-select-trigger-width] min-w-[240px] max-h-60"
@@ -861,18 +1043,42 @@ export default function VendorRegisterPage() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {/* Estimated Inventory SKUs with "Other" Option */}
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
                         Estimated Ready-to-Ship Inventory (SKUs)
                       </label>
                       <DropdownSelect
                         value={formData.expectedSkuCount}
-                        onChange={(val) => updateFormField('expectedSkuCount', val)}
+                        onChange={(val) => {
+                          updateFormField('expectedSkuCount', val);
+                          if (val !== 'Other') {
+                            setExpectedSkuCountCustom('');
+                          }
+                        }}
                         options={SKU_OPTIONS}
                         labelClassName="normal-case text-xs font-normal text-dark"
                         triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
                         contentClassName="w-[--radix-select-trigger-width] min-w-[260px]"
                       />
+                      {formData.expectedSkuCount === 'Other' && (
+                        <div className="mt-2.5 animate-fadeIn">
+                          <label className="block font-semibold uppercase text-[9px] text-dark-light mb-1">
+                            Specify Custom Inventory Volume <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. 500 - 1000 seasonal apparel items / Made-to-order"
+                            value={expectedSkuCountCustom}
+                            onChange={(e) => {
+                              setExpectedSkuCountCustom(e.target.value);
+                              saveDraft(formData, { skuCustom: e.target.value });
+                            }}
+                            className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs bg-surface"
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -1146,7 +1352,7 @@ export default function VendorRegisterPage() {
                             options={BANK_OPTIONS}
                             labelClassName="normal-case text-xs font-normal text-dark"
                             triggerClassName="w-full h-10 px-3 bg-surface border border-surface-border rounded-2xs"
-                            contentClassName="w-[--radix-select-trigger-width] min-w-[240px] max-h-60"
+                            contentClassName="w-[--radix-select-trigger-width] min-w-[280px] max-h-60"
                           />
                         </div>
 
@@ -1163,6 +1369,29 @@ export default function VendorRegisterPage() {
                           />
                         </div>
                       </div>
+
+                      {formData.bankName === 'Other Scheduled Bank' && (
+                        <div className="animate-fadeIn">
+                          <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1.5">
+                            Specify Scheduled Bank Name <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Enter your scheduled bank name (e.g. ICB Islamic Bank)"
+                            value={customBankName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setCustomBankName(val);
+                              saveDraft(formData, { bankCustom: val });
+                            }}
+                            className="w-full h-10 px-3 border border-surface-border focus:border-primary focus:outline-none rounded-2xs text-xs"
+                          />
+                          <span className="text-[10px] text-dark-light mt-1 block">
+                            Enter the official legal registered name of your Bangladesh scheduled bank.
+                          </span>
+                        </div>
+                      )}
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div>
@@ -1268,7 +1497,7 @@ export default function VendorRegisterPage() {
                         <span className="text-dark-light block text-[10px] uppercase font-bold">Store:</span>
                         <span className="font-bold text-dark">{formData.storeName || 'N/A'}</span>
                         <span className="text-dark-light text-[11px] block">
-                          Entity: {formData.businessType}
+                          Entity: {formData.businessType === 'Other' ? (businessTypeCustom || 'Other') : formData.businessType}
                         </span>
                       </div>
 
@@ -1284,7 +1513,7 @@ export default function VendorRegisterPage() {
                         <span className="text-dark-light block text-[10px] uppercase font-bold">Settlement Channel:</span>
                         <span className="font-bold text-dark">
                           {formData.payoutMethod === 'Bank Wire Transfer'
-                            ? `${formData.bankName} (${formData.accountNumber})`
+                            ? `${formData.bankName === 'Other Scheduled Bank' ? (customBankName || 'Other Scheduled Bank') : formData.bankName} (${formData.accountNumber})`
                             : `${formData.payoutMethod} (${formData.mobileBankingNumber})`}
                         </span>
                         <span className="text-dark-light text-[11px] block">
