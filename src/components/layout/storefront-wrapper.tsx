@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useThemeStore } from '@/store/theme-store';
 import { cn } from '@/lib/utils';
+import { AuthBootstrap } from './auth-bootstrap';
 
 export const StorefrontWrapper: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -21,6 +22,7 @@ export const StorefrontWrapper: React.FC<{ children: React.ReactNode }> = ({
         mounted && layoutStyle === 'boxed' && 'max-w-[1200px] mx-auto shadow-[0_0_25px_rgba(0,0,0,0.18)] border-x border-surface-border'
       )}
     >
+      <AuthBootstrap />
       {children}
     </div>
   );

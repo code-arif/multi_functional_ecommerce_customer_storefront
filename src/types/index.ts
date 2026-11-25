@@ -1,3 +1,4 @@
+export * from './auth';
 export * from './vendor';
 export * from './product';
 export * from './category';

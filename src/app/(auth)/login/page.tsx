@@ -2,30 +2,81 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Home, ChevronRight, Lock, Mail, Eye, EyeOff, ShieldCheck, ArrowRight, UserCheck } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  Home,
+  ChevronRight,
+  Lock,
+  Mail,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  ArrowRight,
+  UserCheck,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
+import { useAuthStore } from '@/store/auth-store';
+import { ApiError } from '@/lib/api/client';
 
-export default function LoginPage() {
+function getSafeRedirectPath(rawRedirect: string | null): string {
+  if (!rawRedirect) return '/my-account';
+  if (rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')) {
+    return rawRedirect;
+  }
+  return '/my-account';
+}
+
+function LoginFormContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const login = useAuthStore((state) => state.login);
+
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
-  const [rememberMe, setRememberMe] = React.useState(false);
+  const [rememberMe, setRememberMe] = React.useState(true);
   const [message, setMessage] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
   const [isLoading, setIsLoading] = React.useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const redirectTarget = getSafeRedirectPath(searchParams.get('redirect'));
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    setMessage(null);
+    setFieldErrors({});
     setIsLoading(true);
-    setMessage('Signing in to your account...');
-    setTimeout(() => {
-      setMessage('Signed in successfully! Redirecting to My Account...');
-      setTimeout(() => {
-        window.location.href = '/my-account';
-      }, 800);
-    }, 600);
+
+    try {
+      await login(
+        {
+          email: email.trim(),
+          password,
+          device_name: 'customer-web',
+        },
+        rememberMe
+      );
+
+      setMessage('Signed in successfully! Redirecting...');
+      router.replace(redirectTarget);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        if (err.errors) {
+          setFieldErrors(err.errors);
+        }
+      } else {
+        setError('Unable to sign in right now. Please try again.');
+      }
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div className="bg-surface-gray min-h-[calc(100vh-280px)] pb-16">
+    <div className="bg-surface-gray pb-16">
       {/* Breadcrumb Bar */}
       <div className="bg-surface border-b border-surface-border py-3.5 mb-8">
         <div className="container mx-auto px-4">
@@ -42,11 +93,19 @@ export default function LoginPage() {
 
       <div className="container mx-auto px-4">
         <div className="max-w-md mx-auto">
-          {/* Notification */}
+          {/* Success Notification */}
           {message && (
             <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center animate-fadeIn shadow-sm flex items-center justify-center gap-2">
-              <UserCheck size={16} className="text-emerald-600" />
+              <UserCheck size={16} className="text-emerald-600 shrink-0" />
               <span>{message}</span>
+            </div>
+          )}
+
+          {/* Error Notification */}
+          {error && (
+            <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold animate-fadeIn shadow-sm flex items-start gap-2">
+              <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
@@ -75,6 +134,7 @@ export default function LoginPage() {
                   <input
                     type="email"
                     required
+                    autoComplete="email"
                     placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -82,6 +142,9 @@ export default function LoginPage() {
                   />
                   <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-dark-light pointer-events-none" />
                 </div>
+                {fieldErrors.email?.[0] && (
+                  <p className="mt-1 text-[11px] text-rose-600 font-medium">{fieldErrors.email[0]}</p>
+                )}
               </div>
 
               <div>
@@ -89,14 +152,18 @@ export default function LoginPage() {
                   <label className="block font-semibold uppercase text-[10px] text-dark-light">
                     Password *
                   </label>
-                  <a href="#" className="text-[11px] text-primary hover:underline font-semibold">
+                  <Link
+                    href="/forgot-password"
+                    className="text-[11px] text-primary hover:underline font-semibold"
+                  >
                     Forgot Password?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -112,6 +179,9 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
+                {fieldErrors.password?.[0] && (
+                  <p className="mt-1 text-[11px] text-rose-600 font-medium">{fieldErrors.password[0]}</p>
+                )}
               </div>
 
               <div className="pt-1">
@@ -129,9 +199,10 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="sqr-btn w-full py-2.5 text-center text-xs tracking-wider"
+                className="sqr-btn w-full py-2.5 text-center text-xs tracking-wider flex items-center justify-center gap-2 disabled:opacity-70"
               >
-                {isLoading ? 'Signing In...' : 'Sign In'}
+                {isLoading && <Loader2 size={14} className="animate-spin" />}
+                <span>{isLoading ? 'Signing In...' : 'Sign In'}</span>
               </button>
             </form>
 
@@ -141,7 +212,11 @@ export default function LoginPage() {
                 Don&apos;t have an account yet?
               </p>
               <Link
-                href="/register"
+                href={
+                  searchParams.get('redirect')
+                    ? `/register?redirect=${encodeURIComponent(searchParams.get('redirect')!)}`
+                    : '/register'
+                }
                 className="sqr-btn-outline w-full py-2.5 text-center text-xs flex items-center justify-center gap-1.5"
               >
                 <span>Create New Account</span>
@@ -169,5 +244,19 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="bg-surface-gray min-h-[50vh] flex items-center justify-center">
+          <Loader2 size={24} className="text-primary animate-spin" />
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </React.Suspense>
   );
 }

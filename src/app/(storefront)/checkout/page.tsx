@@ -8,6 +8,7 @@ import Swal from '@/lib/sweetalert';
 import { useVoucherStore } from '@/store/voucher-store';
 import { useDeliveryStore } from '@/store/delivery-store';
 import { useOrderStore } from '@/store/order-store';
+import { useAuthStore } from '@/store/auth-store';
 import { MarketplaceOrder } from '@/types/order';
 import { PaymentGatewayType, PaymentDetails } from '@/types/payment';
 import { PaymentGatewaySelector } from '@/components/modules/checkout';
@@ -78,6 +79,23 @@ export default function CheckoutPage() {
 
   // Delivery Location Sync
   const currentLocation = useDeliveryStore((state) => state.currentLocation);
+  const authUser = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  const [billingFirstName, setBillingFirstName] = React.useState('');
+  const [billingLastName, setBillingLastName] = React.useState('');
+  const [billingEmail, setBillingEmail] = React.useState('');
+  const [billingPhone, setBillingPhone] = React.useState('');
+
+  React.useEffect(() => {
+    if (authUser) {
+      const parts = (authUser.name || '').trim().split(/\s+/);
+      setBillingFirstName((prev) => prev || parts[0] || '');
+      setBillingLastName((prev) => prev || parts.slice(1).join(' ') || '');
+      setBillingEmail((prev) => prev || authUser.email || '');
+      setBillingPhone((prev) => prev || authUser.phone || '');
+    }
+  }, [authUser]);
 
   const vendorGroups = getItemsByVendor();
   const subtotal = getSubtotal();
@@ -129,15 +147,17 @@ export default function CheckoutPage() {
       markVouchersAsUsed(appliedVoucherIds);
 
       // Create rich multi-vendor order
+      const fullCustomerName =
+        `${billingFirstName} ${billingLastName}`.trim() || authUser?.name || 'Customer';
       const newOrder: MarketplaceOrder = {
         id: orderId,
         createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        customerName: 'Alex Thorne',
-        customerEmail: 'alex.thorne@example.com',
-        customerPhone: '+1 (555) 012-3456',
+        customerName: fullCustomerName,
+        customerEmail: billingEmail || authUser?.email || 'guest@example.com',
+        customerPhone: billingPhone || authUser?.phone || 'N/A',
         shippingAddress: {
-          fullName: 'Alex Thorne',
-          phone: '+1 (555) 012-3456',
+          fullName: fullCustomerName,
+          phone: billingPhone || authUser?.phone || 'N/A',
           street: '1234 Tech Blvd, Apt 4B',
           city: currentLocation?.city || 'Dhaka - North',
           region: currentLocation?.region || 'Dhaka',
@@ -318,9 +338,23 @@ export default function CheckoutPage() {
             <div className="lg:col-span-7 space-y-6">
               {/* Billing Details */}
               <div className="bg-surface p-6 sm:p-8 border border-surface-border shadow-sm space-y-4">
-                <h2 className="text-base font-bold uppercase tracking-wider text-dark border-b border-surface-border pb-3">
-                  Billing Details
-                </h2>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border pb-3">
+                  <h2 className="text-base font-bold uppercase tracking-wider text-dark">
+                    Billing Details
+                  </h2>
+                  {!isAuthenticated ? (
+                    <Link
+                      href="/login?redirect=/checkout"
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Already have an account? Sign In →
+                    </Link>
+                  ) : (
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5">
+                      Signed in as {authUser?.name}
+                    </span>
+                  )}
+                </div>
 
                 {/* Destination info from Product Page Location Selector */}
                 {currentLocation && (
@@ -345,6 +379,8 @@ export default function CheckoutPage() {
                     <input
                       type="text"
                       required
+                      value={billingFirstName}
+                      onChange={(e) => setBillingFirstName(e.target.value)}
                       placeholder="John"
                       className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                     />
@@ -356,6 +392,8 @@ export default function CheckoutPage() {
                     <input
                       type="text"
                       required
+                      value={billingLastName}
+                      onChange={(e) => setBillingLastName(e.target.value)}
                       placeholder="Doe"
                       className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                     />
@@ -370,6 +408,8 @@ export default function CheckoutPage() {
                     <input
                       type="email"
                       required
+                      value={billingEmail}
+                      onChange={(e) => setBillingEmail(e.target.value)}
                       placeholder="john.doe@example.com"
                       className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                     />
@@ -381,7 +421,9 @@ export default function CheckoutPage() {
                     <input
                       type="tel"
                       required
-                      placeholder="+1 (555) 000-0000"
+                      value={billingPhone}
+                      onChange={(e) => setBillingPhone(e.target.value)}
+                      placeholder="+880 1712-345678"
                       className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                     />
                   </div>

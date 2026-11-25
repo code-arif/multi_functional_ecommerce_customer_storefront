@@ -18,9 +18,11 @@ import {
   ExternalLink,
   ChevronRight,
   Inbox,
+  LogIn,
 } from 'lucide-react';
 import { useNotificationsStore } from '@/store/notifications-store';
 import { useChatStore } from '@/store/chat-store';
+import { useAuthStore } from '@/store/auth-store';
 import { AppNotification, NotificationCategory } from '@/types/notification';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +35,10 @@ export const NotificationDropdown: React.FC = () => {
   >('all');
 
   const containerRef = React.useRef<HTMLDivElement>(null);
+
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isLoggedIn = mounted && hasHydrated && isAuthenticated;
 
   const notifications = useNotificationsStore((state) => state.notifications);
   const markAsRead = useNotificationsStore((state) => state.markAsRead);
@@ -62,7 +68,7 @@ export const NotificationDropdown: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const unreadCount = mounted
+  const unreadCount = isLoggedIn
     ? notifications.filter((n) => !n.isRead).length
     : 0;
 
@@ -149,7 +155,40 @@ export const NotificationDropdown: React.FC = () => {
       {/* Dropdown Popover */}
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-[340px] sm:w-[420px] bg-surface shadow-modal border border-surface-border z-50 animate-fadeIn overflow-hidden">
-          {/* Header */}
+          {!isLoggedIn ? (
+            <div className="p-6 text-center space-y-3">
+              <div className="w-10 h-10 mx-auto rounded-full bg-surface-gray border border-surface-border flex items-center justify-center text-primary">
+                <Bell size={18} />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-xs font-bold uppercase text-dark">
+                  Customer Notifications
+                </h4>
+                <p className="text-[11px] text-dark-light">
+                  Sign in to view your order tracking alerts, seller messages, and collected vouchers.
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2 pt-1">
+                <Link
+                  href="/login"
+                  onClick={() => setIsOpen(false)}
+                  className="sqr-btn py-1.5 px-4 text-[11px] inline-flex items-center gap-1.5"
+                >
+                  <LogIn size={12} />
+                  <span>Sign In</span>
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => setIsOpen(false)}
+                  className="sqr-btn-outline py-1.5 px-4 text-[11px]"
+                >
+                  Register
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Header */}
           <div className="p-4 border-b border-surface-border flex items-center justify-between bg-surface-gray/50">
             <div className="flex items-center gap-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-dark">
@@ -343,6 +382,8 @@ export const NotificationDropdown: React.FC = () => {
               <ChevronRight size={12} />
             </Link>
           </div>
+            </>
+          )}
         </div>
       )}
     </div>

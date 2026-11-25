@@ -26,6 +26,7 @@ import {
   RotateCcw,
   Truck,
   Store,
+  Printer,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { Modal } from '@/components/ui';
@@ -41,6 +42,8 @@ import { useReturnsStore } from '@/store/returns-store';
 import { AccountReturnsTab } from '@/components/modules/returns';
 import { useVendorStore } from '@/store/vendor-store';
 import { AccountFollowedStoresTab } from '@/components/modules/vendor';
+import { useAuthStore } from '@/store/auth-store';
+import { ApiError } from '@/lib/api/client';
 
 interface OrderHistoryItem {
   id: string;
@@ -122,6 +125,36 @@ function MyAccountContent() {
   const [mounted, setMounted] = React.useState(false);
   const [addresses, setAddresses] = React.useState<UserAddress[]>(DEFAULT_ADDRESSES);
   const [addressNotice, setAddressNotice] = React.useState<string | null>(null);
+
+  const authUser = useAuthStore((state) => state.user);
+  const authLogout = useAuthStore((state) => state.logout);
+  const authUpdateProfile = useAuthStore((state) => state.updateProfile);
+
+  const [profileName, setProfileName] = React.useState('');
+  const [profilePhone, setProfilePhone] = React.useState('');
+  const [currentPassword, setCurrentPassword] = React.useState('');
+  const [newPassword, setNewPassword] = React.useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = React.useState('');
+  const [profileSaving, setProfileSaving] = React.useState(false);
+  const [profileError, setProfileError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (authUser) {
+      setProfileName(authUser.name || '');
+      setProfilePhone(authUser.phone || '');
+    }
+  }, [authUser]);
+
+  const handleLogout = async () => {
+    await authLogout();
+    notifyAlert({
+      title: 'Signed Out',
+      text: 'You have been logged out successfully.',
+      icon: 'success',
+      timer: 1500,
+    });
+    router.replace('/login');
+  };
 
   // Chat store sync
   const chatConversations = useChatStore((state) => state.conversations);
@@ -340,10 +373,53 @@ function MyAccountContent() {
     showAddressNotice(`"${target.title}" set as default address.`);
   };
 
-  const handleProfileSave = (e: React.FormEvent) => {
+  const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    setProfileError(null);
+    setSavedSuccess(false);
+
+    if (newPassword) {
+      if (!currentPassword) {
+        setProfileError('Current password is required to set a new password.');
+        return;
+      }
+      if (newPassword.length < 8) {
+        setProfileError('New password must be at least 8 characters long.');
+        return;
+      }
+      if (newPassword !== confirmNewPassword) {
+        setProfileError('New password and confirmation do not match.');
+        return;
+      }
+    }
+
+    setProfileSaving(true);
+    try {
+      await authUpdateProfile({
+        name: profileName.trim(),
+        phone: profilePhone.trim() || undefined,
+        ...(newPassword
+          ? {
+              current_password: currentPassword,
+              password: newPassword,
+              password_confirmation: confirmNewPassword,
+            }
+          : {}),
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3500);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setProfileError(err.message);
+      } else {
+        setProfileError('Failed to update profile. Please try again.');
+      }
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
   const displayAddresses = mounted ? addresses : DEFAULT_ADDRESSES;
@@ -370,9 +446,16 @@ function MyAccountContent() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Left Tab Navigation Menu (Synchronized with ?tab= query parameter) */}
           <div className="md:col-span-4 lg:col-span-3 bg-surface border border-surface-border shadow-sm overflow-hidden">
-            <div className="p-4 bg-primary text-white font-bold uppercase text-xs tracking-wider flex items-center gap-2">
-              <User size={16} />
-              <span>My Account</span>
+            <div className="p-4 bg-primary text-white">
+              <div className="font-bold uppercase text-xs tracking-wider flex items-center gap-2">
+                <User size={16} />
+                <span className="truncate">{authUser?.name || 'My Account'}</span>
+              </div>
+              {authUser?.email && (
+                <p className="text-[11px] text-white/80 truncate mt-0.5 pl-6">
+                  {authUser.email}
+                </p>
+              )}
             </div>
 
             <nav className="divide-y divide-surface-border text-xs font-semibold uppercase text-dark">
@@ -530,13 +613,14 @@ function MyAccountContent() {
                 <span>Account Details</span>
               </button>
 
-              <Link
-                href="/login"
-                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-gray hover:text-primary transition-colors text-dark"
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-rose-50 hover:text-rose-600 transition-colors text-dark cursor-pointer"
               >
                 <LogOut size={15} />
                 <span>Log Out</span>
-              </Link>
+              </button>
             </nav>
           </div>
 
@@ -550,10 +634,14 @@ function MyAccountContent() {
                 </h2>
                 <div className="p-4 bg-surface-gray border border-surface-border text-xs leading-relaxed">
                   <p>
-                    Hello, <strong className="text-dark">Alex Thorne</strong> (not Alex?{' '}
-                    <Link href="/login" className="text-primary underline">
+                    Hello, <strong className="text-dark">{authUser?.name || 'Customer'}</strong> (not {authUser?.name?.split(' ')[0] || 'you'}?{' '}
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="text-primary underline cursor-pointer"
+                    >
                       Log Out
-                    </Link>
+                    </button>
                     )
                   </p>
                   <p className="text-dark-light mt-1">
@@ -1052,27 +1140,36 @@ function MyAccountContent() {
                   </div>
                 )}
 
+                {profileError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                    <AlertCircle size={16} />
+                    <span>{profileError}</span>
+                  </div>
+                )}
+
                 <form onSubmit={handleProfileSave} className="space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                        First Name *
+                        Full Name *
                       </label>
                       <input
                         type="text"
-                        defaultValue="Alex"
+                        value={profileName}
+                        onChange={(e) => setProfileName(e.target.value)}
                         required
                         className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                       />
                     </div>
                     <div>
                       <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                        Last Name *
+                        Phone Number
                       </label>
                       <input
-                        type="text"
-                        defaultValue="Thorne"
-                        required
+                        type="tel"
+                        value={profilePhone}
+                        onChange={(e) => setProfilePhone(e.target.value)}
+                        placeholder="+880 1712-345678"
                         className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                       />
                     </div>
@@ -1080,13 +1177,13 @@ function MyAccountContent() {
 
                   <div>
                     <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Email Address *
+                      Email Address
                     </label>
                     <input
                       type="email"
-                      defaultValue="alex.thorne@example.com"
-                      required
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                      value={authUser?.email || ''}
+                      disabled
+                      className="w-full h-9 px-3 border border-surface-border bg-surface-gray text-dark-light cursor-not-allowed"
                     />
                   </div>
 
@@ -1098,6 +1195,8 @@ function MyAccountContent() {
                       </label>
                       <input
                         type="password"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="Current password"
                         className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                       />
@@ -1109,7 +1208,9 @@ function MyAccountContent() {
                         </label>
                         <input
                           type="password"
-                          placeholder="New password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="New password (min 8 chars)"
                           className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                         />
                       </div>
@@ -1119,6 +1220,8 @@ function MyAccountContent() {
                         </label>
                         <input
                           type="password"
+                          value={confirmNewPassword}
+                          onChange={(e) => setConfirmNewPassword(e.target.value)}
                           placeholder="Confirm new password"
                           className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                         />
@@ -1126,8 +1229,8 @@ function MyAccountContent() {
                     </div>
                   </div>
 
-                  <button type="submit" className="sqr-btn">
-                    Save Changes
+                  <button type="submit" disabled={profileSaving} className="sqr-btn disabled:opacity-70">
+                    {profileSaving ? 'Saving Changes...' : 'Save Changes'}
                   </button>
                 </form>
               </div>

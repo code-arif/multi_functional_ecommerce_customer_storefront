@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   X,
   ChevronDown,
@@ -13,15 +13,32 @@ import {
   ShoppingBag,
   ShieldCheck,
   Flame,
+  LogIn,
+  LogOut,
+  UserPlus,
 } from 'lucide-react';
 import { useUIStore } from '@/store/ui-store';
+import { useAuthStore } from '@/store/auth-store';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/ui';
 
 export const MobileMenuDrawer: React.FC = () => {
+  const router = useRouter();
   const pathname = usePathname();
   const { isMobileMenuOpen, closeMobileMenu, selectedCurrency, setCurrency, selectedLanguage, setLanguage } = useUIStore();
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+
+  const isLoggedIn = hasHydrated && isAuthenticated && Boolean(user);
+
+  const handleMobileLogout = async () => {
+    await logout();
+    closeMobileMenu();
+    router.push('/login');
+  };
   const [activeTab, setActiveTab] = React.useState<'menu' | 'categories'>('menu');
   const [expandedCategories, setExpandedCategories] = React.useState<Record<string, boolean>>({});
 
@@ -99,6 +116,57 @@ export const MobileMenuDrawer: React.FC = () => {
           >
             Categories
           </button>
+        </div>
+
+        {/* Auth vs Unauth User Section */}
+        <div className="px-4 py-3 bg-surface-gray border-b border-surface-border">
+          {isLoggedIn ? (
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center uppercase shrink-0">
+                  {user?.name?.charAt(0) || 'U'}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-dark truncate">{user?.name}</p>
+                  <p className="text-[10px] text-dark-light truncate">{user?.email}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[11px] font-bold uppercase">
+                <Link
+                  href="/my-account"
+                  className="py-1.5 px-2 bg-surface border border-surface-border text-dark text-center hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-1"
+                >
+                  <User size={12} />
+                  <span>My Account</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleMobileLogout}
+                  className="py-1.5 px-2 bg-rose-50 border border-rose-200 text-rose-600 text-center hover:bg-rose-100 transition-colors flex items-center justify-center gap-1"
+                >
+                  <LogOut size={12} />
+                  <span>Log Out</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 text-[11px] font-bold uppercase">
+              <Link
+                href="/login"
+                className="py-2 px-3 bg-primary text-white text-center hover:bg-dark transition-colors flex items-center justify-center gap-1.5"
+              >
+                <LogIn size={13} />
+                <span>Sign In</span>
+              </Link>
+              <Link
+                href="/register"
+                className="py-2 px-3 bg-surface border border-surface-border text-dark text-center hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-1.5"
+              >
+                <UserPlus size={13} />
+                <span>Register</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Drawer Body */}
