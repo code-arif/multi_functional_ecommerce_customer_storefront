@@ -52,6 +52,32 @@ export interface VendorRegisterPayload {
   mobile_banking_number?: string;
 }
 
+export type VendorApplyPayload = Omit<
+  VendorRegisterPayload,
+  'name' | 'email' | 'phone' | 'password' | 'password_confirmation'
+> & {
+  email?: string;
+  phone?: string;
+};
+
+export interface VendorShopData {
+  id?: number;
+  uuid: string;
+  shop_name: string;
+  slug: string;
+  email?: string;
+  phone?: string;
+  status: string;
+  rejection_reason?: string | null;
+  created_at?: string;
+}
+
+export interface VendorApplyResponse {
+  success: boolean;
+  message: string;
+  data: VendorShopData;
+}
+
 export interface VendorRegisterResponse {
   success: boolean;
   message: string;

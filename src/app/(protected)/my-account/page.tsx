@@ -27,6 +27,7 @@ import {
   Truck,
   Store,
   Printer,
+  ShieldCheck,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { Modal } from '@/components/ui';
@@ -41,7 +42,7 @@ import { MarketplaceOrder } from '@/types/order';
 import { useReturnsStore } from '@/store/returns-store';
 import { AccountReturnsTab } from '@/components/modules/returns';
 import { useVendorStore } from '@/store/vendor-store';
-import { AccountFollowedStoresTab } from '@/components/modules/vendor';
+import { AccountFollowedStoresTab, VendorOnboardingWizard } from '@/components/modules/vendor';
 import { useAuthStore } from '@/store/auth-store';
 import { ApiError } from '@/lib/api/client';
 
@@ -105,8 +106,8 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
   },
 ];
 
-type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'vouchers' | 'returns' | 'followed-stores' | 'addresses' | 'details';
-const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'vouchers', 'returns', 'followed-stores', 'addresses', 'details'];
+type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'vouchers' | 'returns' | 'followed-stores' | 'addresses' | 'details' | 'become-seller';
+const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'vouchers', 'returns', 'followed-stores', 'addresses', 'details', 'become-seller'];
 
 function MyAccountContent() {
   const router = useRouter();
@@ -615,6 +616,36 @@ function MyAccountContent() {
 
               <button
                 type="button"
+                onClick={() => handleTabChange('become-seller')}
+                className={cn(
+                  'w-full flex items-center justify-between px-4 py-3 text-left transition-colors focus:outline-none',
+                  activeTab === 'become-seller'
+                    ? 'bg-surface-gray text-primary border-l-4 border-primary font-bold'
+                    : 'hover:bg-surface-gray hover:text-primary'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <ShieldCheck size={15} className="text-primary" />
+                  <span>{authUser?.vendor ? 'Seller Account' : 'Become a Seller'}</span>
+                </div>
+                {authUser?.vendor && (
+                  <span
+                    className={cn(
+                      'text-[9px] font-bold px-1.5 py-0.5 uppercase',
+                      authUser.vendor.status === 'active'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : authUser.vendor.status === 'rejected'
+                        ? 'bg-rose-100 text-rose-700'
+                        : 'bg-amber-100 text-amber-800'
+                    )}
+                  >
+                    {authUser.vendor.status}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={handleLogout}
                 className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-rose-50 hover:text-rose-600 transition-colors text-dark cursor-pointer"
               >
@@ -702,6 +733,44 @@ function MyAccountContent() {
                     <span className="text-2xl font-black text-accent block">
                       {mounted ? followedVendorIds.length : 1}
                     </span>
+                  </button>
+                </div>
+
+                {/* Seller Upgrade / Status Card */}
+                <div className="mt-4 p-4 bg-surface-gray border border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <ShieldCheck size={18} />
+                    </div>
+                    <div className="text-xs">
+                      {authUser?.vendor ? (
+                        <>
+                          <h4 className="font-bold uppercase text-dark">
+                            Seller Storefront: {authUser.vendor.shop_name}
+                          </h4>
+                          <p className="text-dark-light mt-0.5">
+                            Current status:{' '}
+                            <strong className="uppercase text-dark">{authUser.vendor.status}</strong>
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <h4 className="font-bold uppercase text-dark">
+                            Sell Your Products on Z-SHOP
+                          </h4>
+                          <p className="text-dark-light mt-0.5">
+                            Upgrade your customer account to a verified merchant storefront with zero registration fees.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange('become-seller')}
+                    className="sqr-btn !py-2 !px-4 text-xs shrink-0"
+                  >
+                    {authUser?.vendor ? 'View Seller Status' : 'Apply as Vendor'}
                   </button>
                 </div>
               </div>
@@ -1233,6 +1302,25 @@ function MyAccountContent() {
                     {profileSaving ? 'Saving Changes...' : 'Save Changes'}
                   </button>
                 </form>
+              </div>
+            )}
+
+            {/* 6. Become a Seller / Customer-to-Vendor Upgrade Tab */}
+            {activeTab === 'become-seller' && (
+              <div className="space-y-4 animate-fadeIn">
+                <div className="border-b border-surface-border pb-3">
+                  <h2 className="text-base font-bold uppercase tracking-wider text-dark flex items-center gap-2">
+                    <ShieldCheck size={18} className="text-primary" />
+                    <span>{authUser?.vendor ? 'Seller Application & Store Status' : 'Apply as a Marketplace Seller'}</span>
+                  </h2>
+                  <p className="text-xs text-dark-light mt-1">
+                    {authUser?.vendor
+                      ? 'Track your merchant verification status and manage your storefront onboarding.'
+                      : 'Complete the onboarding steps below to upgrade your existing customer account into a verified Z-SHOP seller.'}
+                  </p>
+                </div>
+
+                <VendorOnboardingWizard mode="upgrade" embedded={true} />
               </div>
             )}
           </div>

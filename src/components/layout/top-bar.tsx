@@ -176,16 +176,20 @@ export const TopBar: React.FC = () => {
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
 
-            <span className="text-surface-border">|</span>
+            {!isLoggedIn && (
+              <>
+                <span className="text-surface-border">|</span>
 
-            {/* Become a Seller Button next to My Account */}
-            <Link
-              href="/vendor-register"
-              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 hover:bg-primary hover:text-white transition-all duration-300 ease-in-out rounded-sm outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
-            >
-              <ShieldCheck size={13} />
-              <span>Become a Seller</span>
-            </Link>
+                {/* Become a Seller Button next to My Account */}
+                <Link
+                  href="/vendor-register"
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 hover:bg-primary hover:text-white transition-all duration-300 ease-in-out rounded-sm outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
+                >
+                  <ShieldCheck size={13} />
+                  <span>Become a Seller</span>
+                </Link>
+              </>
+            )}
 
             <span className="text-surface-border">|</span>
 

@@ -1,5 +1,7 @@
 import { apiClient } from '../client';
 import {
+  VendorApplyPayload,
+  VendorApplyResponse,
   VendorRegisterPayload,
   VendorRegisterResponse,
   VendorDocumentUploadResponse,
@@ -21,8 +23,8 @@ export const vendorApi = {
    * Existing logged-in user applies to become a vendor
    * POST /api/v1/vendor/apply
    */
-  apply(payload: Partial<VendorRegisterPayload>, token: string): Promise<VendorRegisterResponse> {
-    return apiClient<VendorRegisterResponse>('vendor/apply', {
+  apply(payload: VendorApplyPayload, token: string): Promise<VendorApplyResponse> {
+    return apiClient<VendorApplyResponse>('vendor/apply', {
       method: 'POST',
       token,
       body: JSON.stringify(payload),

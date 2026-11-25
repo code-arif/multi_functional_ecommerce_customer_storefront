@@ -292,15 +292,17 @@ export const MobileMenuDrawer: React.FC = () => {
                   Contact Us
                 </Link>
               </li>
-              <li className="pt-3">
-                <Link
-                  href="/vendor-register"
-                  className="flex items-center gap-2 p-2.5 bg-primary-light text-primary font-bold rounded border border-primary/20"
-                >
-                  <ShieldCheck size={16} />
-                  <span>Become a Seller</span>
-                </Link>
-              </li>
+              {!isLoggedIn && (
+                <li className="pt-3">
+                  <Link
+                    href="/vendor-register"
+                    className="flex items-center gap-2 p-2.5 bg-primary-light text-primary font-bold rounded border border-primary/20"
+                  >
+                    <ShieldCheck size={16} />
+                    <span>Become a Seller</span>
+                  </Link>
+                </li>
+              )}
             </ul>
           ) : (
             <ul className="space-y-1 text-xs divide-y divide-surface-border/50">

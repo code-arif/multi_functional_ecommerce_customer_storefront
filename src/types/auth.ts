@@ -1,3 +1,15 @@
+export interface UserVendorSummary {
+  id?: number;
+  uuid: string;
+  shop_name: string;
+  slug: string;
+  email?: string | null;
+  phone?: string | null;
+  status: 'pending' | 'active' | 'rejected' | 'suspended' | string;
+  rejection_reason?: string | null;
+  created_at?: string;
+}
+
 export interface AuthUser {
   id: number;
   uuid?: string;
@@ -8,6 +20,7 @@ export interface AuthUser {
   status: string;
   roles?: string[];
   default_address?: unknown;
+  vendor?: UserVendorSummary | null;
   email_verified_at?: string | null;
   is_active?: boolean;
   created_at?: string;
