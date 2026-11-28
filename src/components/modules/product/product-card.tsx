@@ -65,6 +65,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             src={primaryImage}
             alt={product.title}
             fill
+            unoptimized={primaryImage.startsWith('http')}
             sizes="(max-width: 640px) 100vw, 224px"
             className="object-cover group-hover:scale-105 transition-transform duration-500"
           />
@@ -176,6 +177,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               src={isHovered ? secondaryImage : primaryImage}
               alt={product.title}
               fill
+              unoptimized={(isHovered ? secondaryImage : primaryImage).startsWith('http')}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               className="object-cover transition-all duration-500 group-hover:scale-105"
             />

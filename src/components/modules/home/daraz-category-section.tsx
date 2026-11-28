@@ -53,7 +53,7 @@ export const DarazCategorySection: React.FC = () => {
             return (
               <Link
                 key={cat.uuid}
-                href={`/shop?category=${cat.slug}`}
+                href={`/categories/${cat.slug}`}
                 className="bg-surface p-3 border border-surface-border hover:border-primary hover:shadow-card transition-all duration-300 flex flex-col items-center justify-between text-center group rounded-none h-[135px] sm:h-[145px]"
               >
                 {/* Category Image or Clean Fallback */}

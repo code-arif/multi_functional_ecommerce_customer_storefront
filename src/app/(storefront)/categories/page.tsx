@@ -123,7 +123,7 @@ export default function AllCategoriesPage() {
                     {/* Top Row */}
                     <div className="flex items-start gap-4">
                       <Link
-                        href={`/shop?category=${cat.slug}`}
+                        href={`/categories/${cat.slug}`}
                         className="w-16 h-16 shrink-0 bg-surface-gray border border-surface-border flex items-center justify-center overflow-hidden"
                       >
                         {showImage ? (
@@ -142,7 +142,7 @@ export default function AllCategoriesPage() {
 
                       <div className="min-w-0 flex-1">
                         <Link
-                          href={`/shop?category=${cat.slug}`}
+                          href={`/categories/${cat.slug}`}
                           className="text-base font-bold text-dark hover:text-primary transition-colors block truncate capitalize"
                         >
                           {cat.name}
@@ -170,7 +170,7 @@ export default function AllCategoriesPage() {
                           {subCategories.map((sub) => (
                             <Link
                               key={String(sub.uuid || sub.id)}
-                              href={`/shop?category=${cat.slug}&sub=${sub.slug}`}
+                              href={`/categories/${cat.slug}?sub=${sub.slug}`}
                               className="text-[11px] px-2.5 py-1 bg-surface-gray border border-surface-border text-dark hover:border-primary hover:text-primary transition-colors"
                             >
                               {sub.name}
@@ -184,7 +184,7 @@ export default function AllCategoriesPage() {
                   {/* Card Footer */}
                   <div className="pt-3 border-t border-surface-border flex items-center justify-between">
                     <Link
-                      href={`/shop?category=${cat.slug}`}
+                      href={`/categories/${cat.slug}`}
                       className="text-xs font-bold uppercase text-primary hover:underline inline-flex items-center gap-1"
                     >
                       <span>Explore {cat.name}</span>

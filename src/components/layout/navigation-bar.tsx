@@ -161,7 +161,7 @@ export const NavigationBar: React.FC = () => {
                           className="group relative"
                         >
                           <Link
-                            href={`/shop?category=${category.slug}`}
+                            href={`/categories/${category.slug}`}
                             onClick={() => {
                               if (!isHomePage || isSticky) {
                                 setCategoryMenuOpen(false);
@@ -192,7 +192,7 @@ export const NavigationBar: React.FC = () => {
                                   {subCategories.map((sub) => (
                                     <li key={String(sub.uuid || sub.id)}>
                                       <Link
-                                        href={`/shop?category=${category.slug}&sub=${sub.slug}`}
+                                        href={`/categories/${category.slug}?sub=${sub.slug}`}
                                         onClick={() => {
                                           setCategoryMenuOpen(false);
                                           setActiveMegaCategory(null);
