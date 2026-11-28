@@ -16,8 +16,8 @@ import {
   Sparkles,
   Flame,
 } from 'lucide-react';
-import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { useUIStore } from '@/store/ui-store';
+import { useCategoryStore } from '@/store/category-store';
 import { cn } from '@/lib/utils';
 
 export const NavigationBar: React.FC = () => {
@@ -25,9 +25,15 @@ export const NavigationBar: React.FC = () => {
   const [isSticky, setIsSticky] = React.useState(false);
   const [activeMegaCategory, setActiveMegaCategory] = React.useState<string | null>(null);
   const { isCategoryMenuOpen, toggleCategoryMenu, setCategoryMenuOpen } = useUIStore();
+  const { categories, isLoading: isCategoriesLoading, fetchCategories } = useCategoryStore();
   const categoryWrapRef = React.useRef<HTMLDivElement>(null);
 
   const isHomePage = pathname === '/';
+
+  // Fetch active categories from backend API
+  React.useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
 
   // Set initial category menu state based on route
   React.useEffect(() => {
@@ -78,21 +84,24 @@ export const NavigationBar: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isHomePage, isSticky, setCategoryMenuOpen]);
 
-  const getCategoryIcon = (slug: string) => {
-    switch (slug) {
-      case 'computer-laptops':
-        return <Laptop size={15} />;
-      case 'smartphones-tablets':
-        return <Smartphone size={15} />;
-      case 'cameras-photography':
-        return <Camera size={15} />;
-      case 'headphones-audio':
-        return <Headphones size={15} />;
-      case 'smartwatches':
-        return <Watch size={15} />;
-      default:
-        return <Cpu size={15} />;
+  const getCategoryIcon = (slug: string, icon?: string) => {
+    const key = (icon || slug || '').toLowerCase();
+    if (key.includes('laptop') || key.includes('computer') || key.includes('desktop')) {
+      return <Laptop size={15} />;
     }
+    if (key.includes('phone') || key.includes('mobile') || key.includes('tablet')) {
+      return <Smartphone size={15} />;
+    }
+    if (key.includes('camera') || key.includes('photo')) {
+      return <Camera size={15} />;
+    }
+    if (key.includes('headphone') || key.includes('audio') || key.includes('speaker')) {
+      return <Headphones size={15} />;
+    }
+    if (key.includes('watch') || key.includes('wearable')) {
+      return <Watch size={15} />;
+    }
+    return <Cpu size={15} />;
   };
 
   return (
@@ -129,83 +138,103 @@ export const NavigationBar: React.FC = () => {
                 className="absolute top-full left-0 w-64 bg-surface border border-surface-border border-t-0 shadow-dropdown z-50 animate-fadeIn"
               >
                 <ul className="divide-y divide-surface-border/50 text-xs text-dark font-medium">
-                  {MOCK_CATEGORIES.map((category) => {
-                    const hasChildren = category.subCategories && category.subCategories.length > 0;
-                    return (
-                      <li
-                        key={category.id}
-                        onMouseEnter={() => hasChildren && setActiveMegaCategory(category.id)}
-                        className="group relative"
-                      >
-                        <Link
-                          href={`/shop?category=${category.slug}`}
-                          onClick={() => {
-                            if (!isHomePage || isSticky) {
-                              setCategoryMenuOpen(false);
-                              setActiveMegaCategory(null);
-                            }
-                          }}
-                          className="flex items-center justify-between px-4 py-3 hover:bg-surface-gray hover:text-primary transition-colors"
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="text-dark-light group-hover:text-primary">
-                              {getCategoryIcon(category.slug)}
-                            </span>
-                            <span className="capitalize">{category.name}</span>
-                          </div>
-                          {hasChildren && (
-                            <ChevronRight size={13} className="text-dark-light group-hover:text-primary" />
-                          )}
-                        </Link>
-
-                        {/* Multi-Column Mega Menu Flyout */}
-                        {hasChildren && activeMegaCategory === category.id && (
-                          <div className="absolute top-0 left-full w-[540px] bg-surface border border-surface-border shadow-modal p-6 z-50 grid grid-cols-2 gap-6 animate-fadeIn">
-                            <div>
-                              <h5 className="font-bold text-xs uppercase tracking-wider text-dark border-b border-surface-border pb-2 mb-3">
-                                {category.name}
-                              </h5>
-                              <ul className="space-y-2 text-xs">
-                                {category.subCategories?.map((sub) => (
-                                  <li key={sub.id}>
-                                    <Link
-                                      href={`/shop?category=${category.slug}&sub=${sub.slug}`}
-                                      onClick={() => {
-                                        setCategoryMenuOpen(false);
-                                        setActiveMegaCategory(null);
-                                      }}
-                                      className="text-dark-muted hover:text-primary transition-colors block"
-                                    >
-                                      {sub.name}
-                                    </Link>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-
-                            {/* Promotional Mega Menu Banner */}
-                            <div className="bg-surface-gray p-4 flex flex-col justify-between border border-surface-border">
-                              <div>
-                                <span className="text-[10px] uppercase font-bold text-primary">Special Offer</span>
-                                <h6 className="font-bold text-sm text-dark mt-1">Next-Gen Electronics</h6>
-                                <p className="text-xs text-dark-light mt-1">Get 15% discount on all top-rated vendor items.</p>
-                              </div>
-                              <Link
-                                href="/shop"
-                                onClick={() => {
-                                  setCategoryMenuOpen(false);
-                                  setActiveMegaCategory(null);
-                                }}
-                                className="inline-block mt-4 text-xs font-bold uppercase text-primary hover:underline"
-                              >
-                                Browse Deals →
-                              </Link>
-                            </div>
-                          </div>
-                        )}
+                  {isCategoriesLoading && categories.length === 0 ? (
+                    Array.from({ length: 6 }).map((_, idx) => (
+                      <li key={idx} className="px-4 py-3 flex items-center gap-3 animate-pulse">
+                        <span className="w-4 h-4 rounded bg-surface-gray shrink-0" />
+                        <span className="h-3 bg-surface-gray rounded w-36" />
                       </li>
-                    );
-                  })}
+                    ))
+                  ) : categories.length === 0 ? (
+                    <li className="px-4 py-4 text-center text-dark-light">
+                      No categories found
+                    </li>
+                  ) : (
+                    categories.map((category) => {
+                      const catKey = String(category.uuid || category.id);
+                      const subCategories = category.children ?? [];
+                      const hasChildren = subCategories.length > 0;
+                      return (
+                        <li
+                          key={catKey}
+                          onMouseEnter={() => hasChildren && setActiveMegaCategory(catKey)}
+                          className="group relative"
+                        >
+                          <Link
+                            href={`/shop?category=${category.slug}`}
+                            onClick={() => {
+                              if (!isHomePage || isSticky) {
+                                setCategoryMenuOpen(false);
+                                setActiveMegaCategory(null);
+                              }
+                            }}
+                            className="flex items-center justify-between px-4 py-3 hover:bg-surface-gray hover:text-primary transition-colors"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className="text-dark-light group-hover:text-primary">
+                                {getCategoryIcon(category.slug, category.icon)}
+                              </span>
+                              <span className="capitalize">{category.name}</span>
+                            </div>
+                            {hasChildren && (
+                              <ChevronRight size={13} className="text-dark-light group-hover:text-primary" />
+                            )}
+                          </Link>
+
+                          {/* Multi-Column Mega Menu Flyout */}
+                          {hasChildren && activeMegaCategory === catKey && (
+                            <div className="absolute top-0 left-full w-[540px] bg-surface border border-surface-border shadow-modal p-6 z-50 grid grid-cols-2 gap-6 animate-fadeIn">
+                              <div>
+                                <h5 className="font-bold text-xs uppercase tracking-wider text-dark border-b border-surface-border pb-2 mb-3">
+                                  {category.name}
+                                </h5>
+                                <ul className="space-y-2 text-xs">
+                                  {subCategories.map((sub) => (
+                                    <li key={String(sub.uuid || sub.id)}>
+                                      <Link
+                                        href={`/shop?category=${category.slug}&sub=${sub.slug}`}
+                                        onClick={() => {
+                                          setCategoryMenuOpen(false);
+                                          setActiveMegaCategory(null);
+                                        }}
+                                        className="text-dark-muted hover:text-primary transition-colors block"
+                                      >
+                                        {sub.name}
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+
+                              {/* Promotional Mega Menu Banner */}
+                              <div className="bg-surface-gray p-4 flex flex-col justify-between border border-surface-border">
+                                <div>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[10px] uppercase font-bold text-primary">Special Offer</span>
+                                    <span className="text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
+                                      Pending
+                                    </span>
+                                  </div>
+                                  <h6 className="font-bold text-sm text-dark mt-1">Next-Gen Electronics</h6>
+                                  <p className="text-xs text-dark-light mt-1">Get 15% discount on all top-rated vendor items.</p>
+                                </div>
+                                <Link
+                                  href="/shop"
+                                  onClick={() => {
+                                    setCategoryMenuOpen(false);
+                                    setActiveMegaCategory(null);
+                                  }}
+                                  className="inline-block mt-4 text-xs font-bold uppercase text-primary hover:underline"
+                                >
+                                  Browse Deals →
+                                </Link>
+                              </div>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })
+                  )}
                 </ul>
               </div>
             )}
