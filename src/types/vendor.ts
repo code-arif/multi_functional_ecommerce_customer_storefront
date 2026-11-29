@@ -148,6 +148,8 @@ export interface PublicVendorProfile {
     shipping_policy?: string | null;
   };
   products_count: number;
+  followers_count?: number;
+  is_following?: boolean;
   average_rating: number;
   total_reviews: number;
   joined_at?: string | null;

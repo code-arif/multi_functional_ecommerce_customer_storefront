@@ -4,19 +4,18 @@ import * as React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useVendorStore } from '@/store/vendor-store';
+import { useAuthStore } from '@/store/auth-store';
 import { useChatStore } from '@/store/chat-store';
+import { Vendor } from '@/types/vendor';
 import {
   Store,
   ShieldCheck,
-  ThumbsUp,
-  Truck,
   MessageSquare,
   ExternalLink,
   UserX,
-  Sparkles,
   Award,
   ChevronRight,
-  Inbox,
+  Users,
 } from 'lucide-react';
 import { RatingStars } from '@/components/ui';
 import { confirmAlert } from '@/lib/sweetalert';
@@ -24,7 +23,10 @@ import { confirmAlert } from '@/lib/sweetalert';
 export const AccountFollowedStoresTab: React.FC = () => {
   const [mounted, setMounted] = React.useState(false);
 
-  const getFollowedVendors = useVendorStore((state) => state.getFollowedVendors);
+  const token = useAuthStore((state) => state.token);
+  const followedVendors = useVendorStore((state) => state.followedVendors);
+  const isLoadingList = useVendorStore((state) => state.isLoadingList);
+  const fetchFollowedVendors = useVendorStore((state) => state.fetchFollowedVendors);
   const toggleFollow = useVendorStore((state) => state.toggleFollow);
   const getScorecard = useVendorStore((state) => state.getScorecard);
   const openChatWidget = useChatStore((state) => state.openWidget);
@@ -33,9 +35,15 @@ export const AccountFollowedStoresTab: React.FC = () => {
     setMounted(true);
   }, []);
 
-  const followedVendors = mounted ? getFollowedVendors() : [];
+  React.useEffect(() => {
+    if (mounted && token) {
+      fetchFollowedVendors(token);
+    }
+  }, [mounted, token, fetchFollowedVendors]);
 
-  const handleUnfollow = async (vendor: any) => {
+  const displayedVendors = mounted ? followedVendors : [];
+
+  const handleUnfollow = async (vendor: Vendor) => {
     const confirmed = await confirmAlert({
       title: `Unfollow ${vendor.name}?`,
       text: 'You will stop receiving follower updates and exclusive store vouchers.',
@@ -48,8 +56,14 @@ export const AccountFollowedStoresTab: React.FC = () => {
     }
   };
 
-  const handleChat = (vendorId: string) => {
-    openChatWidget(vendorId);
+  const handleChat = (vendor: Vendor) => {
+    openChatWidget(vendor.id, undefined, {
+      name: vendor.name,
+      slug: vendor.slug,
+      logo: vendor.logo,
+      rating: vendor.rating,
+      reviewCount: vendor.reviewCount,
+    });
   };
 
   return (
@@ -59,10 +73,10 @@ export const AccountFollowedStoresTab: React.FC = () => {
         <div>
           <h2 className="text-base font-bold uppercase tracking-wider text-dark flex items-center gap-2">
             <Store size={18} className="text-primary" />
-            <span>Followed Stores ({followedVendors.length})</span>
+            <span>Followed Stores ({displayedVendors.length})</span>
           </h2>
           <p className="text-xs text-dark-light">
-            Stay updated with new arrivals, flash deals, and exclusive follower vouchers from your favorite stores.
+            Stay updated with new arrivals, flash deals, and exclusive follower updates from your favorite stores.
           </p>
         </div>
 
@@ -76,7 +90,13 @@ export const AccountFollowedStoresTab: React.FC = () => {
       </div>
 
       {/* Stores Grid */}
-      {followedVendors.length === 0 ? (
+      {isLoadingList && displayedVendors.length === 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div key={idx} className="h-64 bg-surface-gray border border-surface-border animate-pulse" />
+          ))}
+        </div>
+      ) : displayedVendors.length === 0 ? (
         <div className="p-12 text-center bg-surface-gray border border-surface-border space-y-3">
           <div className="w-14 h-14 rounded-full bg-surface border border-surface-border flex items-center justify-center mx-auto text-dark-light shadow-2xs">
             <Store size={24} />
@@ -85,7 +105,7 @@ export const AccountFollowedStoresTab: React.FC = () => {
             You haven&apos;t followed any stores yet
           </h4>
           <p className="text-xs text-dark-light max-w-sm mx-auto">
-            Follow authorized sellers to unlock exclusive discounts, early sale access, and direct chat updates.
+            Follow authorized sellers to receive instant store notifications, deals, and direct support.
           </p>
           <div className="pt-2">
             <Link href="/vendors" className="sqr-btn !py-2 !px-5 text-xs inline-flex items-center gap-1.5">
@@ -96,8 +116,10 @@ export const AccountFollowedStoresTab: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {followedVendors.map((vendor) => {
+          {displayedVendors.map((vendor) => {
             const scorecard = getScorecard(vendor);
+            const bannerSrc = vendor.banner || '/images/banner/home3_static8.jpg';
+            const logoSrc = vendor.logo || '/images/brand/br1.png';
 
             return (
               <div
@@ -108,9 +130,10 @@ export const AccountFollowedStoresTab: React.FC = () => {
                   {/* Banner */}
                   <div className="relative h-24 bg-surface-gray border-b border-surface-border">
                     <Image
-                      src={vendor.banner || '/images/banner/home3_static8.jpg'}
+                      src={bannerSrc}
                       alt={`${vendor.name} banner`}
                       fill
+                      unoptimized={bannerSrc.startsWith('http')}
                       sizes="(max-width: 768px) 100vw, 50vw"
                       className="object-cover"
                     />
@@ -129,9 +152,10 @@ export const AccountFollowedStoresTab: React.FC = () => {
                     <div className="flex items-start justify-between gap-3 -mt-7 mb-2">
                       <div className="relative w-14 h-14 rounded-full border-2 border-surface bg-surface shadow-md p-1 overflow-hidden shrink-0">
                         <Image
-                          src={vendor.logo}
+                          src={logoSrc}
                           alt={vendor.name}
                           fill
+                          unoptimized={logoSrc.startsWith('http')}
                           sizes="56px"
                           className="object-contain"
                         />
@@ -151,7 +175,7 @@ export const AccountFollowedStoresTab: React.FC = () => {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5">
                         <Link
-                          href={`/vendors/${vendor.slug}`}
+                          href={`/vendors/${encodeURIComponent(vendor.slug)}`}
                           className="font-bold text-sm text-dark hover:text-primary transition-colors truncate block"
                         >
                           {vendor.name}
@@ -161,38 +185,23 @@ export const AccountFollowedStoresTab: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 text-xs">
+                      <div className="flex items-center gap-2 text-xs flex-wrap">
                         <RatingStars rating={vendor.rating} size={11} />
                         <span className="text-[11px] text-dark-light">
                           ({vendor.reviewCount} reviews)
                         </span>
+                        <span className="text-surface-border">•</span>
+                        <span className="text-[11px] text-dark-light inline-flex items-center gap-1">
+                          <Users size={11} />
+                          {scorecard.followersCount.toLocaleString()} followers
+                        </span>
                       </div>
 
-                      <p className="text-[11px] text-dark-light line-clamp-2 pt-1">
-                        {vendor.description}
-                      </p>
-                    </div>
-
-                    {/* 3-Pillar Scorecard Strip */}
-                    <div className="grid grid-cols-3 gap-1.5 p-2 bg-surface-gray border border-surface-border mt-3 text-center text-[10px]">
-                      <div>
-                        <span className="text-dark-light block">Positive</span>
-                        <strong className="text-emerald-700 font-bold">
-                          {scorecard.positiveRatingPercentage}%
-                        </strong>
-                      </div>
-                      <div className="border-x border-surface-border px-1">
-                        <span className="text-dark-light block">Ship on Time</span>
-                        <strong className="text-blue-700 font-bold">
-                          {scorecard.shipOnTimePercentage}%
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-dark-light block">Chat Rate</span>
-                        <strong className="text-amber-700 font-bold">
-                          {scorecard.chatResponseRate}%
-                        </strong>
-                      </div>
+                      {vendor.description && (
+                        <p className="text-[11px] text-dark-light line-clamp-2 pt-1">
+                          {vendor.description}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -201,7 +210,7 @@ export const AccountFollowedStoresTab: React.FC = () => {
                 <div className="p-3 bg-surface-gray/50 border-t border-surface-border flex items-center justify-between gap-2 text-xs">
                   <button
                     type="button"
-                    onClick={() => handleChat(vendor.id)}
+                    onClick={() => handleChat(vendor)}
                     className="text-primary hover:underline font-semibold flex items-center gap-1 text-[11px]"
                   >
                     <MessageSquare size={12} />
@@ -209,7 +218,7 @@ export const AccountFollowedStoresTab: React.FC = () => {
                   </button>
 
                   <Link
-                    href={`/vendors/${vendor.slug}`}
+                    href={`/vendors/${encodeURIComponent(vendor.slug)}`}
                     className="sqr-btn !py-1 !px-3 text-[11px] flex items-center gap-1 shadow-2xs"
                   >
                     <span>Visit Store</span>

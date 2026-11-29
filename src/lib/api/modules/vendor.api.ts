@@ -63,7 +63,7 @@ export function mapPublicVendorToVendor(data: PublicVendorProfile): Vendor {
       shipOnTimePercentage: 98,
       chatResponseRate: 95,
       chatResponseTime: 'Within 15 mins',
-      followersCount: 1200,
+      followersCount: Number(data.followers_count ?? 0),
       isMallStore: Boolean(data.is_featured),
       topRatedBadge: data.is_verified ? 'Verified Marketplace Seller' : undefined,
     },
@@ -163,6 +163,76 @@ export const vendorApi = {
   getProfile(token: string) {
     return apiClient('vendor/profile', {
       method: 'GET',
+      token,
+    });
+  },
+
+  /**
+   * Customer Followed Vendors (Paginated)
+   * GET /api/v1/following-vendors
+   */
+  getFollowingVendors(
+    token: string,
+    params: { search?: string; page?: number; per_page?: number } = {}
+  ): Promise<PublicVendorListApiResponse> {
+    const query = new URLSearchParams();
+    if (params.search) query.set('search', params.search);
+    if (params.page) query.set('page', String(params.page));
+    if (params.per_page) query.set('per_page', String(params.per_page));
+    const qs = query.toString();
+
+    return apiClient<PublicVendorListApiResponse>(
+      `following-vendors${qs ? `?${qs}` : ''}`,
+      { method: 'GET', token }
+    );
+  },
+
+  /**
+   * Cached followed vendor UUIDs for UI hydration
+   * GET /api/v1/following-vendors/ids
+   */
+  getFollowingVendorIds(token: string): Promise<{
+    success: boolean;
+    data: { uuids: string[]; count: number };
+  }> {
+    return apiClient('following-vendors/ids', {
+      method: 'GET',
+      token,
+    });
+  },
+
+  /**
+   * Toggle follow on an active store & notify seller
+   * POST /api/v1/vendors/:vendorUuid/follow
+   */
+  toggleFollowVendor(
+    token: string,
+    vendorUuid: string
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    data: { following: boolean; followers_count: number; vendor_uuid: string };
+  }> {
+    return apiClient(`vendors/${encodeURIComponent(vendorUuid)}/follow`, {
+      method: 'POST',
+      token,
+    });
+  },
+
+  /**
+   * Idempotently unfollow a store
+   * DELETE /api/v1/following-vendors/:vendorUuid
+   */
+  unfollowVendor(
+    token: string,
+    vendorUuid: string
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    data: { following: boolean; removed: boolean; followers_count: number };
+  }> {
+    return apiClient(`following-vendors/${encodeURIComponent(vendorUuid)}`, {
+      method: 'DELETE',
       token,
     });
   },

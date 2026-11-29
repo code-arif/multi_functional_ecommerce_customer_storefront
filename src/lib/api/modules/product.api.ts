@@ -99,6 +99,7 @@ export interface ProductDetailPayload {
     shop_name: string;
     slug: string;
     logo_url?: string | null;
+    followers_count?: number;
   } | null;
   images?: ProductApiImage[];
   videos?: ProductApiVideo[];
@@ -350,6 +351,14 @@ export function mapProductDetailToProduct(data: ProductDetailPayload): Product {
       rating: 4.9,
       reviewCount: Number(data.total_reviews || 0),
       verified: true,
+      scorecard: {
+        positiveRatingPercentage: 96,
+        shipOnTimePercentage: 98,
+        chatResponseRate: 95,
+        chatResponseTime: 'Within 15 mins',
+        followersCount: Number(data.vendor?.followers_count ?? 0),
+        topRatedBadge: data.vendor ? 'Verified Marketplace Seller' : 'Official Platform Store',
+      },
     },
     attributes,
     variations,
