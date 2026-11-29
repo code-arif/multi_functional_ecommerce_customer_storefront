@@ -53,7 +53,17 @@ interface ChatStoreState {
 
   // Actions
   toggleWidget: () => void;
-  openWidget: (sellerId?: string, productContext?: ChatProductContext) => void;
+  openWidget: (
+    sellerId?: string,
+    productContext?: ChatProductContext,
+    sellerMeta?: {
+      name?: string;
+      slug?: string;
+      logo?: string;
+      rating?: number;
+      reviewCount?: number;
+    }
+  ) => void;
   closeWidget: () => void;
   minimizeWidget: () => void;
   maximizeWidget: () => void;
@@ -216,21 +226,27 @@ export const useChatStore = create<ChatStoreState>()(
         }));
       },
 
-      openWidget: (sellerId, productContext) => {
+      openWidget: (sellerId, productContext, sellerMeta) => {
         const conversations = get().conversations;
         const targetId = sellerId || get().activeSellerId || 'v1';
 
-        // If conversation doesn't exist yet, build one from MOCK_VENDORS
+        // If conversation doesn't exist yet, build one from passed vendor metadata or fallback mock
         if (!conversations[targetId]) {
-          const vendor = MOCK_VENDORS.find((v) => v.id === targetId) || MOCK_VENDORS[0];
+          const mockMatch = MOCK_VENDORS.find((v) => v.id === targetId);
+          const sellerName = sellerMeta?.name || mockMatch?.name || 'Z-SHOP Official';
+          const sellerSlug = sellerMeta?.slug || mockMatch?.slug || 'official';
+          const sellerLogo = sellerMeta?.logo || mockMatch?.logo || '/images/brand/br1.png';
+          const sellerRating = sellerMeta?.rating ?? mockMatch?.rating ?? 5;
+          const sellerReviewCount = sellerMeta?.reviewCount ?? mockMatch?.reviewCount ?? 0;
+
           const newConv: ChatConversation = {
-            id: vendor.id,
-            sellerId: vendor.id,
-            sellerName: vendor.name,
-            sellerSlug: vendor.slug,
-            sellerLogo: vendor.logo || '/images/brand/br1.png',
-            sellerRating: vendor.rating,
-            sellerReviewCount: vendor.reviewCount,
+            id: targetId,
+            sellerId: targetId,
+            sellerName,
+            sellerSlug,
+            sellerLogo,
+            sellerRating,
+            sellerReviewCount,
             isOnline: true,
             responseTime: 'Replies in ~10 mins',
             unreadCount: 0,
@@ -239,7 +255,7 @@ export const useChatStore = create<ChatStoreState>()(
               {
                 id: `welcome-${Date.now()}`,
                 sender: 'seller',
-                text: `Hello! Welcome to ${vendor.name} official store. How can we help you today?`,
+                text: `Hello! Welcome to ${sellerName} official store. How can we help you today?`,
                 timestamp: formatCurrentTime(),
                 status: 'delivered',
               },

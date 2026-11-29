@@ -19,6 +19,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getVendorStoreHref } from '@/lib/api/modules/vendor.api';
 
 interface VendorScorecardWidgetProps {
   vendor: Vendor;
@@ -41,13 +42,20 @@ export const VendorScorecardWidget: React.FC<VendorScorecardWidgetProps> = ({
   }, []);
 
   const scorecard = getScorecard(vendor);
+  const storeHref = getVendorStoreHref(vendor);
 
   const handleToggleFollow = () => {
     toggleFollow(vendor);
   };
 
   const handleStartChat = () => {
-    openChatWidget(vendor.id);
+    openChatWidget(vendor.id, undefined, {
+      name: vendor.name,
+      slug: vendor.slug,
+      logo: vendor.logo,
+      rating: vendor.rating,
+      reviewCount: vendor.reviewCount,
+    });
   };
 
   const formatFollowers = (count: number) => {
@@ -67,7 +75,11 @@ export const VendorScorecardWidget: React.FC<VendorScorecardWidgetProps> = ({
       {/* 1. Header: Store identity & Follow Action */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="relative w-11 h-11 rounded-full border border-surface-border bg-surface p-1 shrink-0 overflow-hidden">
+          <Link
+            href={storeHref}
+            className="relative w-11 h-11 rounded-full border border-surface-border bg-surface p-1 shrink-0 overflow-hidden hover:border-primary transition-colors block"
+            aria-label={`Visit ${vendor.name} store`}
+          >
             <Image
               src={vendor.logo || '/images/brand/br1.png'}
               alt={vendor.name}
@@ -76,13 +88,13 @@ export const VendorScorecardWidget: React.FC<VendorScorecardWidgetProps> = ({
               sizes="44px"
               className="object-contain"
             />
-          </div>
+          </Link>
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <Link
-                href={`/vendors/${vendor.slug}`}
-                className="text-xs font-bold text-dark hover:text-primary transition-colors truncate block"
+                href={storeHref}
+                className="text-xs font-bold text-dark hover:text-primary hover:underline underline-offset-2 transition-colors truncate block"
               >
                 {vendor.name}
               </Link>
@@ -186,7 +198,7 @@ export const VendorScorecardWidget: React.FC<VendorScorecardWidgetProps> = ({
         </button>
 
         <Link
-          href={`/vendors/${vendor.slug}`}
+          href={storeHref}
           className="sqr-btn-outline !py-1.5 !px-3 text-[11px] flex items-center justify-center gap-1.5"
         >
           <Store size={13} />

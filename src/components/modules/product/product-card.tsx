@@ -10,6 +10,7 @@ import { formatPrice, cn } from '@/lib/utils';
 import { useCartStore } from '@/store/cart-store';
 import { useQuickViewStore } from '@/store/quickview-store';
 import { useWishlistStore } from '@/store/wishlist-store';
+import { getVendorStoreHref } from '@/lib/api/modules/vendor.api';
 
 export interface ProductCardProps {
   product: Product;
@@ -107,7 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <div className="text-xs text-dark-light mb-2 flex items-center gap-1.5">
               <span>Sold by:</span>
               <Link
-                href={`/vendors/${product.vendor.slug}`}
+                href={getVendorStoreHref(product.vendor)}
                 className="font-semibold text-dark hover:text-primary transition-colors"
               >
                 {product.vendor.name}
@@ -286,7 +287,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="text-xs text-dark-light mb-2 flex items-center gap-1.5">
           <span>Sold by:</span>
           <Link
-            href={`/vendors/${product.vendor.slug}`}
+            href={getVendorStoreHref(product.vendor)}
             className="font-semibold text-dark hover:text-primary transition-colors truncate"
           >
             {product.vendor.name}

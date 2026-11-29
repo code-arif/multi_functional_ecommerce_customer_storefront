@@ -46,7 +46,13 @@ export const VendorScorecardBanner: React.FC<VendorScorecardBannerProps> = ({
   };
 
   const handleStartChat = () => {
-    openChatWidget(vendor.id);
+    openChatWidget(vendor.id, undefined, {
+      name: vendor.name,
+      slug: vendor.slug,
+      logo: vendor.logo,
+      rating: vendor.rating,
+      reviewCount: vendor.reviewCount,
+    });
   };
 
   const formatFollowers = (count: number) => {

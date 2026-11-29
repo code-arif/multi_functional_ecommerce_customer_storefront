@@ -126,3 +126,74 @@ export interface VendorDocumentUploadResponse {
     status: string;
   };
 }
+
+export interface PublicVendorProfile {
+  uuid: string;
+  shop_name: string;
+  slug: string;
+  description?: string | null;
+  logo_url?: string | null;
+  banner_url?: string | null;
+  is_verified: boolean;
+  is_featured?: boolean;
+  location?: string | null;
+  website?: string | null;
+  socials?: {
+    facebook?: string | null;
+    instagram?: string | null;
+    youtube?: string | null;
+  };
+  policies?: {
+    return_policy?: string | null;
+    shipping_policy?: string | null;
+  };
+  products_count: number;
+  average_rating: number;
+  total_reviews: number;
+  joined_at?: string | null;
+}
+
+export interface PublicVendorDetailPagination {
+  total: number;
+  per_page: number;
+  current_page: number;
+  last_page: number;
+  from: number | null;
+  to: number | null;
+}
+
+export interface PublicVendorDetail<TProduct = unknown> extends PublicVendorProfile {
+  filters: {
+    categories: Array<{ uuid: string; name: string; slug: string }>;
+    price_range: { min: number; max: number };
+  };
+  products: {
+    items: TProduct[];
+    pagination: PublicVendorDetailPagination | null;
+  };
+}
+
+export interface PublicVendorQueryParams {
+  category?: string;
+  min_price?: number;
+  max_price?: number;
+  rating?: number;
+  search?: string;
+  in_stock?: boolean;
+  sort?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface PublicVendorDetailApiResponse<TProduct = unknown> {
+  success: boolean;
+  message?: string;
+  data: PublicVendorDetail<TProduct>;
+}
+
+export interface PublicVendorListApiResponse {
+  success: boolean;
+  message?: string;
+  data: PublicVendorProfile[];
+  pagination?: PublicVendorDetailPagination;
+}
