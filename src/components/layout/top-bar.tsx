@@ -274,7 +274,7 @@ export const TopBar: React.FC = () => {
 
                     <DropdownMenu.Item asChild>
                       <Link
-                        href="/wishlist"
+                        href="/my-account?tab=wishlist"
                         className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-gray hover:text-primary transition-all duration-300 ease-in-out cursor-pointer capitalize outline-none focus:outline-none"
                       >
                         <Heart size={13} className="text-dark-light" />

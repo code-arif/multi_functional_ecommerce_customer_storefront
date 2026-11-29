@@ -239,10 +239,10 @@ export const MobileMenuDrawer: React.FC = () => {
               </li>
               <li className="pt-2">
                 <Link
-                  href="/wishlist"
+                  href="/my-account?tab=wishlist"
                   className={cn(
                     'block py-2 hover:text-primary transition-colors',
-                    pathname === '/wishlist' && 'text-primary'
+                    pathname === '/my-account' && 'text-primary'
                   )}
                 >
                   Wishlist

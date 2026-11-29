@@ -28,6 +28,7 @@ import {
   Store,
   Printer,
   ShieldCheck,
+  Heart,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { Modal } from '@/components/ui';
@@ -43,6 +44,8 @@ import { useReturnsStore } from '@/store/returns-store';
 import { AccountReturnsTab } from '@/components/modules/returns';
 import { useVendorStore } from '@/store/vendor-store';
 import { AccountFollowedStoresTab, VendorOnboardingWizard } from '@/components/modules/vendor';
+import { AccountWishlistTab } from '@/components/modules/wishlist';
+import { useWishlistStore } from '@/store/wishlist-store';
 import { useAuthStore } from '@/store/auth-store';
 import { ApiError } from '@/lib/api/client';
 
@@ -106,8 +109,8 @@ const DEFAULT_ADDRESSES: UserAddress[] = [
   },
 ];
 
-type TabKey = 'dashboard' | 'orders' | 'downloads' | 'messages' | 'vouchers' | 'returns' | 'followed-stores' | 'addresses' | 'details' | 'become-seller';
-const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'downloads', 'messages', 'vouchers', 'returns', 'followed-stores', 'addresses', 'details', 'become-seller'];
+type TabKey = 'dashboard' | 'orders' | 'wishlist' | 'downloads' | 'messages' | 'vouchers' | 'returns' | 'followed-stores' | 'addresses' | 'details' | 'become-seller';
+const VALID_TABS: TabKey[] = ['dashboard', 'orders', 'wishlist', 'downloads', 'messages', 'vouchers', 'returns', 'followed-stores', 'addresses', 'details', 'become-seller'];
 
 function MyAccountContent() {
   const router = useRouter();
@@ -181,6 +184,11 @@ function MyAccountContent() {
 
   // Followed stores sync
   const followedVendorIds = useVendorStore((state) => state.followedVendorIds);
+
+  // Wishlist count sync
+  const wishlistRemoteUuids = useWishlistStore((state) => state.remoteUuids);
+  const wishlistLocalItems = useWishlistStore((state) => state.items);
+  const wishlistCount = authUser ? wishlistRemoteUuids.length : wishlistLocalItems.length;
 
   // Address Modal state (for Add / Edit)
   const [isAddressModalOpen, setIsAddressModalOpen] = React.useState(false);
@@ -486,6 +494,27 @@ function MyAccountContent() {
               >
                 <ShoppingBag size={15} />
                 <span>My Orders</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTabChange('wishlist')}
+                className={cn(
+                  'w-full flex items-center justify-between px-4 py-3 text-left transition-colors focus:outline-none',
+                  activeTab === 'wishlist'
+                    ? 'bg-surface-gray text-primary border-l-4 border-primary font-bold'
+                    : 'hover:bg-surface-gray hover:text-primary'
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <Heart size={15} />
+                  <span>My Wishlist</span>
+                </div>
+                {mounted && wishlistCount > 0 && (
+                  <span className="bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {wishlistCount}
+                  </span>
+                )}
               </button>
 
               <button
@@ -1074,6 +1103,9 @@ function MyAccountContent() {
 
             {/* 7. Followed Stores Tab (Daraz Vendor Follow & Scorecard) */}
             {activeTab === 'followed-stores' && <AccountFollowedStoresTab />}
+
+            {/* Wishlist Tab */}
+            {activeTab === 'wishlist' && <AccountWishlistTab />}
 
             {/* 7. Addresses Tab (With Add / Edit / Delete Features) */}
             {activeTab === 'addresses' && (

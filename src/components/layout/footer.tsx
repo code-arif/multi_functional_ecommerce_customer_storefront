@@ -152,7 +152,7 @@ export const Footer: React.FC = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/wishlist" className="hover:text-primary transition-colors">
+                  <Link href="/my-account?tab=wishlist" className="hover:text-primary transition-colors">
                     Wishlist
                   </Link>
                 </li>
