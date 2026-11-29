@@ -2,6 +2,8 @@ export type NotificationCategory =
   | 'order'
   | 'voucher'
   | 'price_drop'
+  | 'wishlist'
+  | 'promotion'
   | 'chat'
   | 'system';
 
@@ -18,4 +20,6 @@ export interface AppNotification {
   vendorId?: string;
   vendorName?: string;
   image?: string;
+  productUuid?: string;
+  productName?: string;
 }

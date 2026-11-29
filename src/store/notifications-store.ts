@@ -1,136 +1,167 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { AppNotification, NotificationCategory } from '@/types/notification';
+import { AppNotification } from '@/types/notification';
+import { useAuthStore } from './auth-store';
+import {
+  notificationApi,
+  mapBackendNotification,
+} from '@/lib/api/modules/notification.api';
 
 interface NotificationsState {
   notifications: AppNotification[];
-  markAsRead: (id: string) => void;
-  markAllAsRead: () => void;
-  deleteNotification: (id: string) => void;
-  clearAll: () => void;
+  unreadCount: number;
+  isLoading: boolean;
+  hasSynced: boolean;
+  error: string | null;
+
+  fetchNotifications: (token: string, force?: boolean) => Promise<void>;
+  resetNotifications: () => void;
+  markAsRead: (id: string) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+  clearAll: () => Promise<void>;
   addNotification: (
     notif: Omit<AppNotification, 'id' | 'createdAt' | 'timestamp' | 'isRead'>
   ) => void;
   getUnreadCount: () => number;
 }
 
-const INITIAL_NOTIFICATIONS: AppNotification[] = [
-  {
-    id: 'notif-1',
-    category: 'order',
-    title: 'Package #PKG-894102-1 Delivered!',
-    message: 'Steadfast Express has confirmed direct delivery to your address. Package verified and signed.',
-    createdAt: '15 mins ago',
-    timestamp: Date.now() - 15 * 60 * 1000,
-    isRead: false,
-    linkUrl: '/my-account?tab=orders',
-    actionLabel: 'Track Package',
-    image: '/images/product/product-details-img1.jpg',
-  },
-  {
-    id: 'notif-2',
-    category: 'voucher',
-    title: '$20 Store Voucher Expiring Soon!',
-    message: 'Your collected coupon from TechGalaxy Direct expires in 48 hours. Don’t miss your savings!',
-    createdAt: '2 hours ago',
-    timestamp: Date.now() - 2 * 60 * 60 * 1000,
-    isRead: false,
-    linkUrl: '/my-account?tab=vouchers',
-    actionLabel: 'Apply Voucher',
-  },
-  {
-    id: 'notif-3',
-    category: 'price_drop',
-    title: 'Price Drop Alert: 20% OFF!',
-    message: 'Professional 4K Drone on your wishlist is now on sale for $260.00 (down from $320.00).',
-    createdAt: '5 hours ago',
-    timestamp: Date.now() - 5 * 60 * 60 * 1000,
-    isRead: false,
-    linkUrl: '/products/professional-4k-drone',
-    actionLabel: 'Shop Now',
-    image: '/images/product/product-img1.jpg',
-  },
-  {
-    id: 'notif-4',
-    category: 'chat',
-    title: 'New Message from SoundWave Official',
-    message: '"Hi Alex, your requested PDF user guide and 1-year warranty certificate have been dispatched."',
-    createdAt: '1 day ago',
-    timestamp: Date.now() - 24 * 60 * 60 * 1000,
-    isRead: true,
-    vendorId: 'v2',
-    vendorName: 'SoundWave Official',
-    actionLabel: 'Reply in Chat',
-  },
-  {
-    id: 'notif-5',
-    category: 'system',
-    title: 'Flash Sale Live Now!',
-    message: 'Enjoy up to 50% discount on drones, wireless audio and smartwatches throughout this weekend.',
-    createdAt: '2 days ago',
-    timestamp: Date.now() - 48 * 60 * 60 * 1000,
-    isRead: true,
-    linkUrl: '/shop',
-    actionLabel: 'Explore Deals',
-  },
-];
+export const useNotificationsStore = create<NotificationsState>()((set, get) => ({
+  notifications: [],
+  unreadCount: 0,
+  isLoading: false,
+  hasSynced: false,
+  error: null,
 
-export const useNotificationsStore = create<NotificationsState>()(
-  persist(
-    (set, get) => ({
-      notifications: INITIAL_NOTIFICATIONS,
+  fetchNotifications: async (token: string, force = false) => {
+    if (!token) return;
+    if (get().isLoading && !force) return;
+    if (!force && get().hasSynced) return;
 
-      markAsRead: (id: string) => {
-        set((state) => ({
-          notifications: state.notifications.map((n) =>
-            n.id === id ? { ...n, isRead: true } : n
-          ),
-        }));
-      },
+    set({ isLoading: true, error: null });
+    try {
+      const res = await notificationApi.getNotifications(token, { per_page: 25 });
+      const items = Array.isArray(res?.data) ? res.data.map(mapBackendNotification) : [];
+      const unread =
+        typeof res?.unread === 'number'
+          ? res.unread
+          : items.filter((n) => !n.isRead).length;
 
-      markAllAsRead: () => {
-        set((state) => ({
-          notifications: state.notifications.map((n) => ({
-            ...n,
-            isRead: true,
-          })),
-        }));
-      },
-
-      deleteNotification: (id: string) => {
-        set((state) => ({
-          notifications: state.notifications.filter((n) => n.id !== id),
-        }));
-      },
-
-      clearAll: () => {
-        set({ notifications: [] });
-      },
-
-      addNotification: (notif) => {
-        const id = `notif-${Date.now()}`;
-        const newNotif: AppNotification = {
-          ...notif,
-          id,
-          createdAt: 'Just now',
-          timestamp: Date.now(),
-          isRead: false,
-        };
-
-        set((state) => ({
-          notifications: [newNotif, ...state.notifications],
-        }));
-      },
-
-      getUnreadCount: () => {
-        return get().notifications.filter((n) => !n.isRead).length;
-      },
-    }),
-    {
-      name: 'zshop-notifications-store',
-      storage: createJSONStorage(() => localStorage),
+      set({
+        notifications: items,
+        unreadCount: unread,
+        hasSynced: true,
+      });
+    } catch (err) {
+      set({
+        error: err instanceof Error ? err.message : 'Unable to load notifications.',
+      });
+    } finally {
+      set({ isLoading: false });
     }
-  )
-);
+  },
+
+  resetNotifications: () => {
+    set({
+      notifications: [],
+      unreadCount: 0,
+      isLoading: false,
+      hasSynced: false,
+      error: null,
+    });
+  },
+
+  markAsRead: async (id: string) => {
+    const target = get().notifications.find((n) => n.id === id);
+    const wasUnread = target ? !target.isRead : false;
+
+    set((state) => ({
+      notifications: state.notifications.map((n) =>
+        n.id === id ? { ...n, isRead: true } : n
+      ),
+      unreadCount: wasUnread ? Math.max(0, state.unreadCount - 1) : state.unreadCount,
+    }));
+
+    const { token } = useAuthStore.getState();
+    if (!token) return;
+
+    try {
+      const res = await notificationApi.markAsRead(token, id);
+      if (typeof res?.unread === 'number') {
+        set({ unreadCount: res.unread });
+      }
+    } catch {
+      // Non-blocking fallback: UI remains consistent and refreshes on next sync
+    }
+  },
+
+  markAllAsRead: async () => {
+    set((state) => ({
+      notifications: state.notifications.map((n) => ({ ...n, isRead: true })),
+      unreadCount: 0,
+    }));
+
+    const { token } = useAuthStore.getState();
+    if (!token) return;
+
+    try {
+      await notificationApi.markAllAsRead(token);
+    } catch {
+      // Refresh on next open if network fails
+    }
+  },
+
+  deleteNotification: async (id: string) => {
+    const target = get().notifications.find((n) => n.id === id);
+    const wasUnread = target ? !target.isRead : false;
+
+    set((state) => ({
+      notifications: state.notifications.filter((n) => n.id !== id),
+      unreadCount: wasUnread ? Math.max(0, state.unreadCount - 1) : state.unreadCount,
+    }));
+
+    const { token } = useAuthStore.getState();
+    if (!token) return;
+
+    try {
+      const res = await notificationApi.deleteNotification(token, id);
+      if (typeof res?.unread === 'number') {
+        set({ unreadCount: res.unread });
+      }
+    } catch {
+      // Ignored cleanly
+    }
+  },
+
+  clearAll: async () => {
+    set({ notifications: [], unreadCount: 0 });
+
+    const { token } = useAuthStore.getState();
+    if (!token) return;
+
+    try {
+      await notificationApi.clearAll(token);
+    } catch {
+      // Ignored cleanly
+    }
+  },
+
+  addNotification: (notif) => {
+    const id = `notif-${Date.now()}`;
+    const newNotif: AppNotification = {
+      ...notif,
+      id,
+      createdAt: 'Just now',
+      timestamp: Date.now(),
+      isRead: false,
+    };
+
+    set((state) => ({
+      notifications: [newNotif, ...state.notifications],
+      unreadCount: state.unreadCount + 1,
+    }));
+  },
+
+  getUnreadCount: () => get().unreadCount,
+}));
