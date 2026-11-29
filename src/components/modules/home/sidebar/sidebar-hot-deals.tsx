@@ -180,8 +180,10 @@ export const SidebarHotDeals: React.FC<SidebarHotDealsProps> = ({ products }) =>
                         <button
                           type="button"
                           onClick={() => {
-                            toggleWishlist(product);
-                            showNotice(isWishlisted ? 'Removed from Wishlist' : 'Added to Wishlist');
+                            const wasWishlisted = isWishlisted;
+                            if (toggleWishlist(product)) {
+                              showNotice(wasWishlisted ? 'Removed from Wishlist' : 'Added to Wishlist');
+                            }
                           }}
                           className={`w-8 h-8 bg-surface-gray hover:bg-primary text-dark hover:text-white border border-surface-border hover:border-primary flex items-center justify-center transition-colors shadow-sm focus:outline-none ${
                             isWishlisted ? 'text-primary' : 'text-dark'

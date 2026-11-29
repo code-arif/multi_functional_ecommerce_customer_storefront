@@ -34,8 +34,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
-    toggleWishlist(product);
-    showNotice(isWishlisted ? 'Removed from Wishlist' : 'Added to Wishlist');
+    const wasWishlisted = isWishlisted;
+    if (toggleWishlist(product)) {
+      showNotice(wasWishlisted ? 'Removed from Wishlist' : 'Added to Wishlist');
+    }
   };
 
   const handleAddToCart = (e: React.MouseEvent) => {

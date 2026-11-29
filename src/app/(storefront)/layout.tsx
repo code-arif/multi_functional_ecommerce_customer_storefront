@@ -9,6 +9,7 @@ import {
   StorefrontWrapper,
 } from '@/components/layout';
 import { OrganizationJsonLd } from '@/components/seo/json-ld';
+import { QuickLoginModal } from '@/components/modules/auth';
 
 export default function StorefrontLayout({
   children,
@@ -23,6 +24,7 @@ export default function StorefrontLayout({
       <NavigationBar />
       <MobileMenuDrawer />
       <ThemeSettingsSwitcher />
+      <QuickLoginModal />
       <main className="flex-1">{children}</main>
       <Footer />
     </StorefrontWrapper>

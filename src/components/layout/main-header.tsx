@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '@/store/cart-store';
 import { useUIStore } from '@/store/ui-store';
+import { useAuthStore } from '@/store/auth-store';
+import { useWishlistStore } from '@/store/wishlist-store';
 import { MOCK_CATEGORIES } from '@/data/mock-data';
 import { formatPrice } from '@/lib/utils';
 import { Logo, DropdownSelect } from '@/components/ui';
@@ -28,10 +30,21 @@ export const MainHeader: React.FC = () => {
 
   const { items, getTotalItems, getSubtotal, removeItem } = useCartStore();
   const { isMiniCartOpen, setMiniCartOpen, toggleMiniCart, openMobileMenu } = useUIStore();
+  const { isAuthenticated, token } = useAuthStore();
+  const { syncIds, resetRemote } = useWishlistStore();
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
+
+  React.useEffect(() => {
+    if (!mounted) return;
+    if (isAuthenticated && token) {
+      syncIds(token);
+    } else {
+      resetRemote();
+    }
+  }, [mounted, isAuthenticated, token, syncIds, resetRemote]);
 
   const totalItems = mounted ? getTotalItems() : 0;
   const subtotal = mounted ? getSubtotal() : 0;

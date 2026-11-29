@@ -143,8 +143,10 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
   };
 
   const handleWishlistClick = () => {
-    toggleWishlist(product);
-    showTempNotice(wishlisted ? 'Removed from Wishlist' : 'Added to Wishlist!');
+    const wasWishlisted = wishlisted;
+    if (toggleWishlist(product)) {
+      showTempNotice(wasWishlisted ? 'Removed from Wishlist' : 'Added to Wishlist!');
+    }
   };
 
   const handleCompareClick = () => {
