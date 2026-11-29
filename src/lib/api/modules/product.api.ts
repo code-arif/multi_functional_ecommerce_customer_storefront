@@ -118,6 +118,99 @@ export interface RelatedProductsApiResponse {
   data: CategoryDetailProductItem[];
 }
 
+export interface ShopFilterSubCategory {
+  uuid: string;
+  name: string;
+  slug: string;
+  products_count: number;
+}
+
+export interface ShopFilterCategory {
+  uuid: string;
+  name: string;
+  slug: string;
+  icon?: string | null;
+  products_count: number;
+  children: ShopFilterSubCategory[];
+}
+
+export interface ShopFilterBrand {
+  uuid: string;
+  name: string;
+  slug: string;
+  logo_url?: string | null;
+  products_count: number;
+}
+
+export interface ShopFilterVendor {
+  uuid: string;
+  name: string;
+  slug: string;
+  logo_url?: string | null;
+  products_count: number;
+}
+
+export interface ShopFiltersData {
+  categories: ShopFilterCategory[];
+  brands: ShopFilterBrand[];
+  vendors: ShopFilterVendor[];
+  tags: string[];
+  price_range: { min: number; max: number };
+  counts: {
+    total: number;
+    in_stock: number;
+    on_sale: number;
+    featured: number;
+    new: number;
+    has_video: number;
+    platform: number;
+    vendor: number;
+  };
+}
+
+export interface ShopFiltersApiResponse {
+  success: boolean;
+  message?: string;
+  data: ShopFiltersData;
+}
+
+export interface ShopProductsQueryParams {
+  category?: string;
+  sub?: string;
+  brand?: string;
+  vendor?: string;
+  owner_type?: 'platform' | 'vendor' | 'all';
+  min_price?: number;
+  max_price?: number;
+  rating?: number;
+  search?: string;
+  tag?: string;
+  sort?: string;
+  per_page?: number;
+  featured?: boolean;
+  new?: boolean;
+  bestseller?: boolean;
+  in_stock?: boolean;
+  on_sale?: boolean;
+  has_video?: boolean;
+  type?: 'simple' | 'variable';
+  cursor?: string;
+  pagination?: 'cursor' | 'page';
+}
+
+export interface ProductCursorListApiResponse {
+  success: boolean;
+  message?: string;
+  data: CategoryDetailProductItem[];
+  pagination: {
+    per_page: number;
+    next_cursor: string | null;
+    prev_cursor: string | null;
+    has_more: boolean;
+    total?: number;
+  };
+}
+
 export function mapProductDetailToProduct(data: ProductDetailPayload): Product {
   const sortedGalleryUrls = [...(data.images || [])]
     .sort((a, b) => {
@@ -265,6 +358,33 @@ export function mapProductDetailToProduct(data: ProductDetailPayload): Product {
 }
 
 export const productApi = {
+  /**
+   * Fetch dynamic filtered products (supports cursor infinite loading)
+   * GET /api/v1/products
+   */
+  getProducts(params: ShopProductsQueryParams = {}): Promise<ProductCursorListApiResponse> {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, val]) => {
+      if (val !== undefined && val !== null && val !== '') {
+        query.set(key, typeof val === 'boolean' ? (val ? '1' : '0') : String(val));
+      }
+    });
+    const qs = query.toString();
+    return apiClient<ProductCursorListApiResponse>(`products${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+    });
+  },
+
+  /**
+   * Fetch super-filter metadata (categories, brands, vendors, dynamic price bounds, facet counts)
+   * GET /api/v1/products/filters
+   */
+  getShopFilters(): Promise<ShopFiltersApiResponse> {
+    return apiClient<ShopFiltersApiResponse>('products/filters', {
+      method: 'GET',
+    });
+  },
+
   /**
    * Fetch single product details by slug
    * GET /api/v1/products/:slug

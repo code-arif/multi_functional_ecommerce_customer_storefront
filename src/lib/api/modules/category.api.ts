@@ -147,6 +147,7 @@ export function mapCategoryProductToCard(
     title: item.name,
     slug: item.slug,
     sku: item.sku || '',
+    type: item.type,
     price: Number(item.current_price ?? item.price ?? 0),
     oldPrice:
       item.is_on_sale && item.price && item.price > item.current_price
@@ -163,6 +164,9 @@ export function mapCategoryProductToCard(
     description: '',
     shortDescription: '',
     category: item.category?.name || fallbackCategory,
+    categorySlug: item.category?.slug,
+    brandName: item.brand?.name,
+    brandSlug: item.brand?.slug,
     images: [imageUrl],
     vendor: {
       id: item.vendor?.uuid || 'platform',
