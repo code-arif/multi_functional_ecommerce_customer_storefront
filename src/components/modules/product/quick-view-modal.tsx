@@ -52,6 +52,7 @@ export const QuickViewModal: React.FC = () => {
               src={images[activeImageIndex] || images[0]}
               alt={selectedProduct.title}
               fill
+              unoptimized={(images[activeImageIndex] || images[0]).startsWith('http')}
               sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover transition-all duration-300"
             />
@@ -68,7 +69,14 @@ export const QuickViewModal: React.FC = () => {
                     activeImageIndex === idx ? 'border-primary' : 'border-surface-border opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <Image src={img} alt="Thumbnail" fill sizes="64px" className="object-cover" />
+                  <Image
+                    src={img}
+                    alt="Thumbnail"
+                    fill
+                    unoptimized={img.startsWith('http')}
+                    sizes="64px"
+                    className="object-cover"
+                  />
                 </button>
               ))}
             </div>

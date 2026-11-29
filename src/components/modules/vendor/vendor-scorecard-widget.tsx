@@ -69,9 +69,10 @@ export const VendorScorecardWidget: React.FC<VendorScorecardWidgetProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative w-11 h-11 rounded-full border border-surface-border bg-surface p-1 shrink-0 overflow-hidden">
             <Image
-              src={vendor.logo}
+              src={vendor.logo || '/images/brand/br1.png'}
               alt={vendor.name}
               fill
+              unoptimized={(vendor.logo || '').startsWith('http')}
               sizes="44px"
               className="object-contain"
             />

@@ -2,3 +2,4 @@ export * from './client';
 export * from './modules/vendor.api';
 export * from './modules/auth.api';
 export * from './modules/category.api';
+export * from './modules/product.api';

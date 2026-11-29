@@ -1,38 +1,34 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { Product } from '@/types';
 import { MOCK_PRODUCTS } from '@/data/mock-data';
 import { useCartStore } from '@/store/cart-store';
 import { useUIStore } from '@/store/ui-store';
 import { formatPrice, cn } from '@/lib/utils';
-import {
-  Plus,
-  ShoppingBag,
-  Sparkles,
-  Check,
-  Tag,
-  ShieldCheck,
-  CheckCircle2,
-} from 'lucide-react';
+import { Plus, ShoppingBag, Sparkles, Tag } from 'lucide-react';
 import { notifyAlert } from '@/lib/sweetalert';
 
 interface FrequentlyBoughtTogetherProps {
   currentProduct: Product;
+  bundleCandidates?: Product[];
 }
 
 export const FrequentlyBoughtTogether: React.FC<FrequentlyBoughtTogetherProps> = ({
   currentProduct,
+  bundleCandidates,
 }) => {
   const addItem = useCartStore((state) => state.addItem);
   const openMiniCart = useUIStore((state) => state.setMiniCartOpen);
 
-  // Pick 2 complementary products from mock catalog
+  // Pick 2 complementary products from API related products (or fallback catalog)
   const bundleAccessories = React.useMemo(() => {
-    const others = MOCK_PRODUCTS.filter((p) => p.id !== currentProduct.id);
-    // Find products in similar category or general tech gadgets
+    const sourcePool =
+      bundleCandidates && bundleCandidates.length > 0
+        ? bundleCandidates
+        : MOCK_PRODUCTS;
+    const others = sourcePool.filter((p) => p.id !== currentProduct.id);
     const matched = others.filter(
       (p) =>
         p.category === currentProduct.category ||
@@ -41,17 +37,23 @@ export const FrequentlyBoughtTogether: React.FC<FrequentlyBoughtTogetherProps> =
         p.category.includes('Accessories')
     );
     return matched.length >= 2 ? matched.slice(0, 2) : others.slice(0, 2);
-  }, [currentProduct]);
+  }, [currentProduct, bundleCandidates]);
 
   const allBundleProducts = React.useMemo(() => {
     return [currentProduct, ...bundleAccessories];
   }, [currentProduct, bundleAccessories]);
 
-  // Selected item IDs (currentProduct is always included)
-  const [selectedIds, setSelectedIds] = React.useState<string[]>([
+  const [selectedIds, setSelectedIds] = React.useState<string[]>(() => [
     currentProduct.id,
     ...bundleAccessories.map((p) => p.id),
   ]);
+
+  React.useEffect(() => {
+    setSelectedIds([
+      currentProduct.id,
+      ...bundleAccessories.map((p) => p.id),
+    ]);
+  }, [currentProduct.id, bundleAccessories]);
 
   const toggleItem = (productId: string) => {
     if (productId === currentProduct.id) return; // Keep main item selected
@@ -61,6 +63,8 @@ export const FrequentlyBoughtTogether: React.FC<FrequentlyBoughtTogetherProps> =
         : [...prev, productId]
     );
   };
+
+  if (bundleAccessories.length === 0) return null;
 
   const selectedProducts = allBundleProducts.filter((p) =>
     selectedIds.includes(p.id)
@@ -119,6 +123,7 @@ export const FrequentlyBoughtTogether: React.FC<FrequentlyBoughtTogetherProps> =
           {allBundleProducts.map((product, index) => {
             const isSelected = selectedIds.includes(product.id);
             const isMain = product.id === currentProduct.id;
+            const itemImg = product.images[0] || '/images/product/product-img1.jpg';
 
             return (
               <React.Fragment key={product.id}>
@@ -145,9 +150,10 @@ export const FrequentlyBoughtTogether: React.FC<FrequentlyBoughtTogetherProps> =
 
                   <div className="relative w-full h-32 bg-surface-gray border border-surface-border mb-2.5 overflow-hidden rounded-2xs">
                     <Image
-                      src={product.images[0] || '/images/product/1.jpg'}
+                      src={itemImg}
                       alt={product.title}
                       fill
+                      unoptimized={itemImg.startsWith('http')}
                       sizes="200px"
                       className="object-cover group-hover:scale-105 transition-transform"
                     />
