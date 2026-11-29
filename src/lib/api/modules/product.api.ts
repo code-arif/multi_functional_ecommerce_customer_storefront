@@ -395,6 +395,26 @@ export const productApi = {
   },
 
   /**
+   * Fetch featured products
+   * GET /api/v1/products/featured
+   */
+  getFeaturedProducts(limit = 12): Promise<RelatedProductsApiResponse> {
+    return apiClient<RelatedProductsApiResponse>(`products/featured?limit=${limit}`, {
+      method: 'GET',
+    });
+  },
+
+  /**
+   * Fetch new arrival products
+   * GET /api/v1/products/new-arrivals
+   */
+  getNewArrivalProducts(limit = 12): Promise<RelatedProductsApiResponse> {
+    return apiClient<RelatedProductsApiResponse>(`products/new-arrivals?limit=${limit}`, {
+      method: 'GET',
+    });
+  },
+
+  /**
    * Fetch single product details by slug
    * GET /api/v1/products/:slug
    */

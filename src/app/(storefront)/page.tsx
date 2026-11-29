@@ -68,13 +68,13 @@ export default function StorefrontHomePage() {
           {/* Right Main Content (col-lg-9 / 75% width) */}
           <main className="col-span-12 lg:col-span-9 space-y-6">
             {/* 1. Featured Products Showcase */}
-            <MainFeaturedProducts products={MOCK_PRODUCTS} />
+            <MainFeaturedProducts />
 
             {/* 2. Middle Banner Statistic (banner_static1.jpg) */}
             <MainBannerStatistic1 />
 
             {/* 3. New Arrivals Showcase */}
-            <MainNewArrivals products={MOCK_PRODUCTS} />
+            <MainNewArrivals />
 
             {/* 4. Middle 2-Banner Section (banner_static2.jpg & banner_static3.jpg) */}
             <MainBannerStatistic2 />
