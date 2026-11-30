@@ -30,7 +30,7 @@ export const MainHeader: React.FC = () => {
   const router = useRouter();
   const [mounted, setMounted] = React.useState(false);
 
-  const { items, getTotalItems, getSubtotal, removeItem } = useCartStore();
+  const { items, getTotalItems, getSubtotal, removeItem, hydrateCart, mergeGuestCart } = useCartStore();
   const { isMiniCartOpen, setMiniCartOpen, toggleMiniCart, openMobileMenu } = useUIStore();
   const { isAuthenticated, token } = useAuthStore();
   const { syncIds, resetRemote } = useWishlistStore();
@@ -46,10 +46,12 @@ export const MainHeader: React.FC = () => {
   React.useEffect(() => {
     if (!mounted) return;
     if (isAuthenticated && token) {
+      mergeGuestCart(token);
       syncIds(token);
       fetchNotifications(token, true);
       syncFollowingIds(token);
     } else {
+      hydrateCart(true);
       resetRemote();
       resetNotifications();
       resetFollowedVendors();
@@ -58,6 +60,8 @@ export const MainHeader: React.FC = () => {
     mounted,
     isAuthenticated,
     token,
+    mergeGuestCart,
+    hydrateCart,
     syncIds,
     resetRemote,
     fetchNotifications,
@@ -186,7 +190,7 @@ export const MainHeader: React.FC = () => {
                             className="relative w-14 h-14 bg-surface-gray shrink-0 border border-surface-border"
                           >
                             <Image
-                              src={item.product.images[0]}
+                              src={item.product.images[0] || '/images/product/product1.jpg'}
                               alt={item.product.title}
                               fill
                               sizes="56px"
@@ -201,6 +205,11 @@ export const MainHeader: React.FC = () => {
                             >
                               {item.product.title}
                             </Link>
+                            {item.selectedVariation?.name && (
+                              <div className="text-[10px] text-dark-muted truncate">
+                                {item.selectedVariation.name}
+                              </div>
+                            )}
                             <div className="text-[11px] text-dark-light">
                               {item.quantity} ×{' '}
                               <span className="font-bold text-primary">

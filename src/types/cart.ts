@@ -2,12 +2,14 @@ import { Product, ProductVariation } from './product';
 import { Vendor } from './vendor';
 
 export interface CartItem {
-  id: string; // unique cart item id (e.g. productId + variationId)
+  id: string; // server cart_item uuid (or local optimistic fallback id)
   product: Product;
   selectedVariation?: ProductVariation;
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  maxQuantity?: number;
+  isAvailable?: boolean;
 }
 
 export interface VendorCartGroup {
@@ -15,6 +17,7 @@ export interface VendorCartGroup {
   items: CartItem[];
   subtotal: number;
   shippingFee: number;
+  isPlatform?: boolean;
 }
 
 export interface CartTotals {

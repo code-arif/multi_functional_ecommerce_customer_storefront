@@ -104,7 +104,7 @@ export const AccountWishlistTab: React.FC = () => {
           product_uuid: product.id,
           quantity: 1,
         });
-        addItem(product, 1);
+        await useCartStore.getState().hydrateCart(true);
         setApiItems((prev) => prev.filter((p) => p.id !== product.id));
         setPagination((prev) =>
           prev ? { ...prev, total: Math.max(0, prev.total - 1) } : prev
