@@ -19,6 +19,7 @@ import {
 import { DualRangeSlider } from '@/components/ui';
 import { ShopFiltersData } from '@/lib/api/modules/product.api';
 import { formatPrice, cn } from '@/lib/utils';
+import { isExternalImageUrl, useCmsPositionBanners } from '@/hooks/use-cms-banners';
 
 export interface ShopSidebarProps {
   filtersMeta: ShopFiltersData | null;
@@ -88,6 +89,10 @@ export const ShopSidebar: React.FC<ShopSidebarProps> = ({
 }) => {
   const [expandedCategory, setExpandedCategory] = React.useState<string | null>(
     selectedCategory || null
+  );
+  const sidebarBanners = useCmsPositionBanners('shop_sidebar');
+  const sidebarBanner = sidebarBanners[0];
+  const sidebarBannerSrc = sidebarBanner?.image_url || '/images/banner/banner_shop.jpg';
   );
   const [brandSearch, setBrandSearch] = React.useState('');
   const [vendorSearch, setVendorSearch] = React.useState('');
@@ -620,11 +625,12 @@ export const ShopSidebar: React.FC<ShopSidebarProps> = ({
 
       {/* 9. Promotional Sidebar Banner */}
       <div className="border border-surface-border overflow-hidden group relative">
-        <Link href="/flash-sale" className="block relative aspect-[4/5] bg-surface-gray">
+        <Link href={sidebarBanner?.link || '/flash-sale'} className="block relative aspect-[4/5] bg-surface-gray">
           <Image
-            src="/images/banner/banner_shop.jpg"
-            alt="Shop Sidebar Promo"
+            src={sidebarBannerSrc}
+            alt={sidebarBanner?.title || 'Shop Sidebar Promo'}
             fill
+            unoptimized={isExternalImageUrl(sidebarBannerSrc)}
             sizes="(max-width: 1024px) 100vw, 280px"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
           />

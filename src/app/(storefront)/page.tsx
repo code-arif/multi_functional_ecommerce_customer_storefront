@@ -25,9 +25,11 @@ import { RatingStars } from '@/components/ui';
 import { ShieldCheck, ArrowRight, Store } from 'lucide-react';
 import { useUIStore } from '@/store/ui-store';
 import { cn } from '@/lib/utils';
+import { useCmsHomepageBanners } from '@/hooks/use-cms-banners';
 
 export default function StorefrontHomePage() {
   const isCategoryMenuOpen = useUIStore((state) => state.isCategoryMenuOpen);
+  const { heroBanners, bannersByPosition } = useCmsHomepageBanners();
 
   return (
     <div className="bg-surface-gray pb-12">
@@ -39,14 +41,14 @@ export default function StorefrontHomePage() {
             isCategoryMenuOpen ? 'lg:ml-[272px]' : 'lg:ml-0'
           )}
         >
-          <HeroSlider />
+          <HeroSlider banners={heroBanners} />
         </div>
       </div>
 
       {/* Main Content Container */}
       <div className="container mx-auto px-4 space-y-8 mt-6 sm:mt-8">
         {/* 2. Promotional Banner Grid (1:1 with template/screenshot) */}
-        <BannerGrid />
+        <BannerGrid bannersByPosition={bannersByPosition} />
 
         {/* 3. Page Wrapper: 2-Column Left-Right Section Layout (Matching Galio template/index.html) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -71,13 +73,16 @@ export default function StorefrontHomePage() {
             <MainFeaturedProducts />
 
             {/* 2. Middle Banner Statistic (banner_static1.jpg) */}
-            <MainBannerStatistic1 />
+            <MainBannerStatistic1 banner={bannersByPosition.homepage_middle?.[0]} />
 
             {/* 3. New Arrivals Showcase */}
             <MainNewArrivals />
 
             {/* 4. Middle 2-Banner Section (banner_static2.jpg & banner_static3.jpg) */}
-            <MainBannerStatistic2 />
+            <MainBannerStatistic2
+              leftBanner={bannersByPosition.home_mid_left?.[0] ?? bannersByPosition.promotional?.[0]}
+              rightBanner={bannersByPosition.home_mid_right?.[0] ?? bannersByPosition.promotional?.[1]}
+            />
 
             {/* 5. 3-Column Category Features (New Products, Most Viewed, Hot Sale) */}
             <MainCategoryFeatures products={MOCK_PRODUCTS} />

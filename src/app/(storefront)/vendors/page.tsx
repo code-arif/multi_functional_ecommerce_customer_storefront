@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useVendorStore } from '@/store/vendor-store';
 import { cn } from '@/lib/utils';
+import { useCmsPositionBanners } from '@/hooks/use-cms-banners';
 
 const DEFAULT_BANNER = '/images/banner/banner_shop.jpg';
 const DEFAULT_LOGO = '/images/brand/br1.png';
@@ -35,6 +36,8 @@ export default function VendorsDirectoryPage() {
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState('');
   const [mounted, setMounted] = React.useState(false);
+  const vendorCmsBanners = useCmsPositionBanners('vendor_banner');
+  const cmsDefaultVendorBanner = vendorCmsBanners[0]?.image_url || DEFAULT_BANNER;
 
   const isFollowing = useVendorStore((state) => state.isFollowing);
   const toggleFollow = useVendorStore((state) => state.toggleFollow);
@@ -142,7 +145,7 @@ export default function VendorsDirectoryPage() {
               const scorecard = getScorecard(vendor);
               const userFollows = mounted && isFollowing(vendor.id);
               const storeHref = getVendorStoreHref(vendor);
-              const bannerSrc = rawVendor.banner_url || DEFAULT_BANNER;
+              const bannerSrc = rawVendor.banner_url || cmsDefaultVendorBanner;
               const logoSrc = rawVendor.logo_url || DEFAULT_LOGO;
 
               return (

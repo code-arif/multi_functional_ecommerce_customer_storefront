@@ -20,6 +20,7 @@ import { mapCategoryProductToCard } from '@/lib/api/modules/category.api';
 import { Product } from '@/types';
 import { ChevronRight, Home, PackageX, Loader2, ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isExternalImageUrl, useCmsPositionBanners } from '@/hooks/use-cms-banners';
 
 const BATCH_SIZE = 16;
 
@@ -163,6 +164,10 @@ function ShopCatalog() {
       cancelled = true;
     };
   }, []);
+
+  const shopTopBanners = useCmsPositionBanners('shop_top');
+  const shopTopBanner = shopTopBanners[0];
+  const shopTopSrc = shopTopBanner?.image_url || '/images/banner/banner_static1.jpg';
 
   // Build active query payload for /api/v1/products
   const buildApiParams = React.useCallback(
@@ -426,9 +431,10 @@ function ShopCatalog() {
             {/* Top Banner */}
             <div className="relative w-full h-36 sm:h-48 md:h-52 mb-6 overflow-hidden border border-surface-border bg-surface-gray">
               <Image
-                src="/images/banner/banner_static1.jpg"
-                alt="Shop Promotion Banner"
+                src={shopTopSrc}
+                alt={shopTopBanner?.title || 'Shop Promotion Banner'}
                 fill
+                unoptimized={isExternalImageUrl(shopTopSrc)}
                 sizes="(max-width: 1024px) 100vw, 75vw"
                 className="object-cover"
                 priority
@@ -436,13 +442,14 @@ function ShopCatalog() {
               <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent flex items-center p-6 sm:p-10">
                 <div className="text-white space-y-2">
                   <span className="text-xs uppercase font-bold text-accent tracking-widest">
-                    Live Marketplace Catalog
+                    {shopTopBanner?.badge || 'Live Marketplace Catalog'}
                   </span>
                   <h1 className="text-xl sm:text-3xl font-black uppercase tracking-tight text-white">
-                    Discover Verified Marketplace Products
+                    {shopTopBanner?.title || 'Discover Verified Marketplace Products'}
                   </h1>
                   <p className="text-xs text-gray-200 max-w-md hidden sm:block">
-                    Filter instantly across categories, brands, sellers, ratings, deals, and price bounds with seamless infinite browsing.
+                    {shopTopBanner?.subtitle ||
+                      'Filter instantly across categories, brands, sellers, ratings, deals, and price bounds with seamless infinite browsing.'}
                   </p>
                 </div>
               </div>

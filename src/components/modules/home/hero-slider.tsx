@@ -7,26 +7,28 @@ import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { CmsBanner } from '@/lib/api/modules/cms.api';
+import { isExternalImageUrl, useCmsPositionBanners } from '@/hooks/use-cms-banners';
 
 interface HeroSlide {
   id: string;
-  badge: string;
+  badge?: string;
   title: string;
-  subtitle: string;
+  subtitle?: string;
   priceNote?: string;
   image: string;
   link: string;
   buttonText: string;
 }
 
-const HERO_SLIDES: HeroSlide[] = [
+const DEFAULT_HERO_SLIDES: HeroSlide[] = [
   {
     id: 's1',
     badge: 'Exclusive Deal',
     title: 'Precision 4K Aerial Drones',
     subtitle: 'High-speed quadcopters with 3-axis gimbal stabilization & smart tracking.',
     priceNote: 'Starting at $275.00',
-    image: '/images/slider/slider11_bg.jpg',
+    image: '/images/hero/hero-drones.jpg',
     link: '/shop?category=cameras-photography',
     buttonText: 'Shop Drones',
   },
@@ -36,7 +38,7 @@ const HERO_SLIDES: HeroSlide[] = [
     title: 'Wireless Studio Headphones',
     subtitle: 'Immerse in pure acoustics with 40h playtime and active hybrid noise cancellation.',
     priceNote: 'Save 20% This Week',
-    image: '/images/slider/slider12_bg.jpg',
+    image: '/images/hero/hero-audio.jpg',
     link: '/shop?category=headphones-audio',
     buttonText: 'Discover Audio',
   },
@@ -46,13 +48,36 @@ const HERO_SLIDES: HeroSlide[] = [
     title: 'Next-Gen Smartwatches',
     subtitle: 'Always-on OLED display, comprehensive health analytics, and water resistance.',
     priceNote: 'Under $150.00',
-    image: '/images/slider/slider21_bg.jpg',
+    image: '/images/hero/hero-wearables.jpg',
     link: '/shop?category=smartwatches',
     buttonText: 'Explore Wearables',
   },
 ];
 
-export const HeroSlider: React.FC = () => {
+interface HeroSliderProps {
+  banners?: CmsBanner[];
+}
+
+export const HeroSlider: React.FC<HeroSliderProps> = ({ banners: providedBanners }) => {
+  const cmsBanners = useCmsPositionBanners('hero_slider', providedBanners);
+  const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
+
+  const slides: HeroSlide[] = React.useMemo(() => {
+    const valid = cmsBanners.filter((b) => Boolean(b.image_url));
+    if (!valid.length) return DEFAULT_HERO_SLIDES;
+
+    return valid.map((b) => ({
+      id: b.uuid || String(b.id),
+      badge: b.badge || undefined,
+      title: b.title,
+      subtitle: b.subtitle || undefined,
+      priceNote: b.price_note || undefined,
+      image: b.image_url as string,
+      link: b.link || '/shop',
+      buttonText: b.button_text || 'Shop Now',
+    }));
+  }, [cmsBanners]);
+
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [
     Autoplay({ delay: 6000, stopOnInteraction: false }),
   ]);
@@ -80,43 +105,53 @@ export const HeroSlider: React.FC = () => {
 
   React.useEffect(() => {
     if (!emblaApi) return;
+    emblaApi.reInit();
     emblaApi.on('select', onSelect);
     onSelect();
-  }, [emblaApi, onSelect]);
+  }, [emblaApi, onSelect, slides]);
 
   return (
     <div className="relative overflow-hidden bg-surface-gray group border border-surface-border shadow-sm">
       <div ref={emblaRef} className="overflow-hidden">
         <div className="flex">
-          {HERO_SLIDES.map((slide, index) => (
+          {slides.map((slide, index) => (
             <div key={slide.id} className="relative flex-[0_0_100%] min-w-0">
-              <div className="relative h-[280px] sm:h-[350px] lg:h-[424px] w-full flex items-center">
-                {/* Background Image with optimized Next.js Image */}
-                <Image
-                  src={slide.image}
-                  alt={slide.title}
-                  fill
-                  priority={index === 0}
-                  sizes="(max-width: 1024px) 100vw, 930px"
-                  className="object-cover object-center"
-                />
+              <div className="relative h-[280px] sm:h-[350px] lg:h-[424px] w-full flex items-center bg-gradient-to-br from-[#18181b] via-[#222222] to-[#3a1216]">
+                {!failedImages[slide.id] && (
+                  <Image
+                    src={slide.image}
+                    alt={slide.title}
+                    fill
+                    priority={index === 0}
+                    unoptimized={isExternalImageUrl(slide.image)}
+                    sizes="(max-width: 1024px) 100vw, 930px"
+                    onError={() =>
+                      setFailedImages((prev) => ({ ...prev, [slide.id]: true }))
+                    }
+                    className="object-cover object-center"
+                  />
+                )}
 
                 {/* Soft gradient overlay for text legibility */}
                 <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-transparent" />
 
                 {/* Slide Content */}
                 <div className="relative z-10 px-6 sm:px-10 max-w-lg space-y-3 sm:space-y-4">
-                  <span className="inline-block px-3 py-1 bg-accent text-dark font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-sm">
-                    {slide.badge}
-                  </span>
+                  {slide.badge && (
+                    <span className="inline-block px-3 py-1 bg-accent text-dark font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-sm">
+                      {slide.badge}
+                    </span>
+                  )}
 
                   <h2 className="text-xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-white leading-tight">
                     {slide.title}
                   </h2>
 
-                  <p className="text-xs sm:text-sm text-gray-200 line-clamp-2 max-w-md">
-                    {slide.subtitle}
-                  </p>
+                  {slide.subtitle && (
+                    <p className="text-xs sm:text-sm text-gray-200 line-clamp-2 max-w-md">
+                      {slide.subtitle}
+                    </p>
+                  )}
 
                   {slide.priceNote && (
                     <div className="text-xs sm:text-sm font-bold text-accent uppercase tracking-wider">
@@ -159,7 +194,7 @@ export const HeroSlider: React.FC = () => {
 
       {/* Pagination Dots */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
-        {HERO_SLIDES.map((_, idx) => (
+        {slides.map((_, idx) => (
           <button
             key={idx}
             onClick={() => scrollTo(idx)}

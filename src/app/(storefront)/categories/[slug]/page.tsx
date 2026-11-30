@@ -22,6 +22,7 @@ import { Product } from '@/types';
 import { ProductCard, QuickViewModal } from '@/components/modules/product';
 import { ShopToolbar, ShopPagination } from '@/components/modules/shop';
 import { cn, formatPrice } from '@/lib/utils';
+import { useCmsPositionBanners } from '@/hooks/use-cms-banners';
 
 function mapUiSortToApiSort(uiSort: string): string {
   switch (uiSort) {
@@ -64,6 +65,8 @@ function CategoryDetailContent() {
   const [maxInput, setMaxInput] = React.useState(maxPriceParam || '');
   const [searchInput, setSearchInput] = React.useState(searchParam || '');
   const [bannerFailed, setBannerFailed] = React.useState(false);
+  const categoryCmsBanners = useCmsPositionBanners('category_banner');
+  const fallbackCategoryBanner = categoryCmsBanners[0]?.image_url || null;
 
   React.useEffect(() => {
     setMinInput(minPriceParam || '');
@@ -465,10 +468,10 @@ function CategoryDetailContent() {
       {/* Category Hero Banner */}
       <div className="container mx-auto px-4 pt-6">
         <div className="relative w-full h-40 sm:h-52 overflow-hidden border border-surface-border bg-dark">
-          {category?.banner_url && !bannerFailed && (
+          {(category?.banner_url || fallbackCategoryBanner) && !bannerFailed && (
             <img
-              src={category.banner_url}
-              alt={category.name}
+              src={(category?.banner_url || fallbackCategoryBanner) as string}
+              alt={category?.name || 'Category Banner'}
               onError={() => setBannerFailed(true)}
               className="w-full h-full object-cover opacity-55"
             />

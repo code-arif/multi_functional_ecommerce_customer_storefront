@@ -34,6 +34,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useCmsPositionBanners } from '@/hooks/use-cms-banners';
 
 const DEFAULT_BANNER = '/images/banner/home3_static8.jpg';
 const DEFAULT_LOGO = '/images/brand/br1.png';
@@ -195,9 +196,12 @@ function VendorStorefrontContent() {
     );
   }
 
+  const vendorCmsBanners = useCmsPositionBanners('vendor_banner');
+  const defaultVendorBanner = vendorCmsBanners[0]?.image_url || DEFAULT_BANNER;
+
   const vendorCardModel = mapPublicVendorToVendor(vendorDetail);
   const bannerSrc =
-    bannerError || !vendorDetail.banner_url ? DEFAULT_BANNER : vendorDetail.banner_url;
+    bannerError || !vendorDetail.banner_url ? defaultVendorBanner : vendorDetail.banner_url;
   const logoSrc =
     logoError || !vendorDetail.logo_url ? DEFAULT_LOGO : vendorDetail.logo_url;
   const safeWebsite = sanitizeExternalUrl(vendorDetail.website);
