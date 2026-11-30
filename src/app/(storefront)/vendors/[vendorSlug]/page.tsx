@@ -74,6 +74,8 @@ function VendorStorefrontContent() {
   const [searchInput, setSearchInput] = React.useState(searchParam || '');
   const [bannerError, setBannerError] = React.useState(false);
   const [logoError, setLogoError] = React.useState(false);
+  const vendorCmsBanners = useCmsPositionBanners('vendor_banner');
+  const defaultVendorBanner = vendorCmsBanners[0]?.image_url || DEFAULT_BANNER;
 
   React.useEffect(() => {
     setSearchInput(searchParam || '');
@@ -195,9 +197,6 @@ function VendorStorefrontContent() {
       </div>
     );
   }
-
-  const vendorCmsBanners = useCmsPositionBanners('vendor_banner');
-  const defaultVendorBanner = vendorCmsBanners[0]?.image_url || DEFAULT_BANNER;
 
   const vendorCardModel = mapPublicVendorToVendor(vendorDetail);
   const bannerSrc =

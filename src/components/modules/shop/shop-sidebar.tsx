@@ -93,7 +93,6 @@ export const ShopSidebar: React.FC<ShopSidebarProps> = ({
   const sidebarBanners = useCmsPositionBanners('shop_sidebar');
   const sidebarBanner = sidebarBanners[0];
   const sidebarBannerSrc = sidebarBanner?.image_url || '/images/banner/banner_shop.jpg';
-  );
   const [brandSearch, setBrandSearch] = React.useState('');
   const [vendorSearch, setVendorSearch] = React.useState('');
 
