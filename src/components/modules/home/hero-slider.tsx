@@ -105,8 +105,16 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ banners: providedBanners
 
   React.useEffect(() => {
     if (!emblaApi) return;
-    emblaApi.reInit();
     emblaApi.on('select', onSelect);
+    onSelect();
+    return () => {
+      emblaApi.off('select', onSelect);
+    };
+  }, [emblaApi, onSelect]);
+
+  React.useEffect(() => {
+    if (!emblaApi) return;
+    emblaApi.reInit();
     onSelect();
   }, [emblaApi, onSelect, slides]);
 

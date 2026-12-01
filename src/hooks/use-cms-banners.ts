@@ -70,15 +70,10 @@ export function useCmsHomepageBanners(enabled = true) {
 export function useCmsPositionBanners(position: string, initialBanners?: CmsBanner[]) {
   const hasProvided = initialBanners !== undefined;
   const fromCache = cachedHomepage?.banners?.[position];
-  const [banners, setBanners] = React.useState<CmsBanner[]>(
-    initialBanners ?? fromCache ?? []
-  );
+  const [banners, setBanners] = React.useState<CmsBanner[]>(fromCache ?? []);
 
   React.useEffect(() => {
-    if (hasProvided) {
-      setBanners(initialBanners ?? []);
-      return;
-    }
+    if (hasProvided) return;
 
     let active = true;
     fetchHomepageShared()
@@ -99,7 +94,7 @@ export function useCmsPositionBanners(position: string, initialBanners?: CmsBann
     return () => {
       active = false;
     };
-  }, [hasProvided, initialBanners, position]);
+  }, [hasProvided, position]);
 
-  return banners;
+  return hasProvided ? (initialBanners ?? []) : banners;
 }

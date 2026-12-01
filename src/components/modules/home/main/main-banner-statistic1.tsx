@@ -11,7 +11,11 @@ interface MainBannerStatistic1Props {
 }
 
 export const MainBannerStatistic1: React.FC<MainBannerStatistic1Props> = ({ banner: provided }) => {
-  const fetched = useCmsPositionBanners('homepage_middle', provided ? [provided] : undefined);
+  const providedList = React.useMemo(
+    () => (provided ? [provided] : undefined),
+    [provided]
+  );
+  const fetched = useCmsPositionBanners('homepage_middle', providedList);
   const banner = provided ?? fetched[0];
   const src = banner?.image_url || '/images/banner/banner_static1.jpg';
 
