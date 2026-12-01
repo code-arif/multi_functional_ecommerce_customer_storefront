@@ -5,28 +5,38 @@ import Link from 'next/link';
 import { useCartStore } from '@/store/cart-store';
 import { formatPrice } from '@/lib/utils';
 import Swal from '@/lib/sweetalert';
-import { useVoucherStore } from '@/store/voucher-store';
 import { useDeliveryStore } from '@/store/delivery-store';
-import { useOrderStore } from '@/store/order-store';
 import { useAuthStore } from '@/store/auth-store';
-import { MarketplaceOrder } from '@/types/order';
-import { PaymentGatewayType, PaymentDetails } from '@/types/payment';
+import {
+  checkoutApi,
+  CheckoutOrderSummaryDto,
+  CheckoutPreviewDto,
+  CustomerAddressDto,
+} from '@/lib/api/modules/checkout.api';
+import {
+  PaymentDetails,
+  PaymentGatewayType,
+  PublicPaymentGatewayDto,
+} from '@/types/payment';
 import { PaymentGatewaySelector } from '@/components/modules/checkout';
 import {
   Home,
   ChevronRight,
-  ShieldCheck,
   CheckCircle2,
   Store,
-  CreditCard,
   Truck,
-  ArrowRight,
   Lock,
-  Ticket,
-  Tag,
-  Check,
   MapPin,
+  Plus,
+  LogIn,
 } from 'lucide-react';
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `chk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function CheckoutPage() {
   const [mounted, setMounted] = React.useState(false);
@@ -41,80 +51,214 @@ export default function CheckoutPage() {
     getSubtotal,
     getDiscount,
     getShippingTotal,
-    getGrandTotal,
-    appliedCoupon,
-    clearCart,
+    hydrateCart,
   } = useCartStore();
 
-  const [shipDifferent, setShipDifferent] = React.useState(false);
-  const [paymentMethod, setPaymentMethod] = React.useState<PaymentGatewayType>('bkash');
+  const currentLocation = useDeliveryStore((state) => state.currentLocation);
+  const authUser = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  // Payment Gateways from Admin Registry (/api/v1/payments/gateways)
+  const [gateways, setGateways] = React.useState<PublicPaymentGatewayDto[]>([]);
+  const [loadingGateways, setLoadingGateways] = React.useState(true);
+  const [paymentMethod, setPaymentMethod] = React.useState<PaymentGatewayType>('cod');
   const [paymentDetails, setPaymentDetails] = React.useState<PaymentDetails>({
-    method: 'bkash',
-    walletNumber: '01712345678',
+    method: 'cod',
   });
+
+  // Saved addresses & shipping form state
+  const [savedAddresses, setSavedAddresses] = React.useState<CustomerAddressDto[]>([]);
+  const [selectedAddressUuid, setSelectedAddressUuid] = React.useState<string>('new');
+  const [saveNewAddress, setSaveNewAddress] = React.useState(true);
+
+  const [recipientFirstName, setRecipientFirstName] = React.useState('');
+  const [recipientLastName, setRecipientLastName] = React.useState('');
+  const [email, setEmail] = React.useState('');
+  const [phone, setPhone] = React.useState('');
+  const [country, setCountry] = React.useState('Bangladesh');
+  const [addressLine1, setAddressLine1] = React.useState('');
+  const [addressLine2, setAddressLine2] = React.useState('');
+  const [city, setCity] = React.useState('');
+  const [stateProvince, setStateProvince] = React.useState('');
+  const [postalCode, setPostalCode] = React.useState('');
+  const [orderNotes, setOrderNotes] = React.useState('');
+
+  const [shippingMethod, setShippingMethod] = React.useState<'standard' | 'express'>('standard');
+  const [preview, setPreview] = React.useState<CheckoutPreviewDto | null>(null);
   const [agreedTerms, setAgreedTerms] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+
   const [orderComplete, setOrderComplete] = React.useState<{
-    orderId: string;
+    orders: CheckoutOrderSummaryDto[];
+    groupId: string;
+    paymentMethodName: string;
     total: number;
   } | null>(null);
 
-  // Voucher Store Integration
-  const {
-    vouchers,
-    appliedVendorVouchers,
-    appliedPlatformVoucherId,
-    applyVendorVoucher,
-    applyPlatformVoucher,
-    calculateVendorDiscount,
-    calculatePlatformDiscount,
-    getVouchersForVendor,
-    getPlatformVouchers,
-    isCollected,
-    markVouchersAsUsed,
-  } = useVoucherStore();
-
-  // Order Store Integration
-  const createOrder = useOrderStore((state) => state.createOrder);
-
-  // Delivery Location Sync
-  const currentLocation = useDeliveryStore((state) => state.currentLocation);
-  const authUser = useAuthStore((state) => state.user);
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
-  const [billingFirstName, setBillingFirstName] = React.useState('');
-  const [billingLastName, setBillingLastName] = React.useState('');
-  const [billingEmail, setBillingEmail] = React.useState('');
-  const [billingPhone, setBillingPhone] = React.useState('');
+  const idempotencyKeyRef = React.useRef<string>(generateIdempotencyKey());
 
   React.useEffect(() => {
     if (authUser) {
       const parts = (authUser.name || '').trim().split(/\s+/);
-      setBillingFirstName((prev) => prev || parts[0] || '');
-      setBillingLastName((prev) => prev || parts.slice(1).join(' ') || '');
-      setBillingEmail((prev) => prev || authUser.email || '');
-      setBillingPhone((prev) => prev || authUser.phone || '');
+      setRecipientFirstName((prev) => prev || parts[0] || '');
+      setRecipientLastName((prev) => prev || parts.slice(1).join(' ') || '');
+      setEmail((prev) => prev || authUser.email || '');
+      setPhone((prev) => prev || authUser.phone || '');
     }
   }, [authUser]);
 
+  React.useEffect(() => {
+    if (currentLocation && !city) {
+      setCity(currentLocation.city || '');
+      setStateProvince(currentLocation.region || '');
+      setPostalCode(currentLocation.zipCode || '');
+    }
+  }, [currentLocation, city]);
+
+  // Hydrate server cart + saved addresses when logged in
+  React.useEffect(() => {
+    if (!mounted || !isAuthenticated || !token) return;
+
+    hydrateCart(true);
+    checkoutApi
+      .listAddresses(token)
+      .then((res) => {
+        const list = res.data || [];
+        setSavedAddresses(list);
+        const def = list.find((a) => a.is_default) || list[0];
+        if (def) {
+          setSelectedAddressUuid(def.uuid);
+        }
+      })
+      .catch(() => {
+        // Silently ignore if user has no addresses yet
+      });
+  }, [mounted, isAuthenticated, token, hydrateCart]);
+
   const vendorGroups = getItemsByVendor();
-  const subtotal = getSubtotal();
-  const cartCouponDiscount = getDiscount();
-  const shipping = getShippingTotal();
+  const fallbackSubtotal = getSubtotal();
+  const fallbackDiscount = getDiscount();
+  const fallbackShipping = getShippingTotal();
 
-  // Compute vendor voucher savings per vendor
-  const vendorVoucherDiscounts = React.useMemo(() => {
-    const discounts: Record<string, number> = {};
-    vendorGroups.forEach((group) => {
-      discounts[group.vendor.id] = calculateVendorDiscount(group.vendor.id, group.subtotal);
-    });
-    return discounts;
-  }, [vendorGroups, calculateVendorDiscount, appliedVendorVouchers]);
+  // Fetch active payment gateways dynamically
+  React.useEffect(() => {
+    if (!mounted) return;
+    let active = true;
+    setLoadingGateways(true);
 
-  const totalVendorVoucherDiscount = Object.values(vendorVoucherDiscounts).reduce((a, b) => a + b, 0);
-  const platformVoucherDiscount = calculatePlatformDiscount(subtotal);
-  const totalCombinedDiscount = cartCouponDiscount + totalVendorVoucherDiscount + platformVoucherDiscount;
-  const finalGrandTotal = Math.max(0, subtotal - totalCombinedDiscount + shipping);
+    const amountHint = Math.max(0, fallbackSubtotal - fallbackDiscount + fallbackShipping);
+    checkoutApi
+      .getPaymentGateways(amountHint)
+      .then((res) => {
+        if (!active) return;
+        const list = res.data || [];
+        setGateways(list);
+
+        if (list.length > 0) {
+          const currentExists = list.some((g) => g.code === paymentMethod && g.eligible);
+          if (!currentExists) {
+            const preferred =
+              list.find((g) => g.is_default && g.eligible) ||
+              list.find((g) => g.eligible) ||
+              list[0];
+            if (preferred) setPaymentMethod(preferred.code);
+          }
+        }
+      })
+      .catch(() => {
+        if (active) setGateways([]);
+      })
+      .finally(() => {
+        if (active) setLoadingGateways(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [mounted, fallbackSubtotal, fallbackDiscount, fallbackShipping, paymentMethod]);
+
+  // Build preview payload
+  const buildShippingPayload = React.useCallback(() => {
+    const fullName = `${recipientFirstName} ${recipientLastName}`.trim() || authUser?.name || '';
+    if (selectedAddressUuid !== 'new') {
+      return { address_uuid: selectedAddressUuid };
+    }
+    return {
+      shipping_address: {
+        recipient_name: fullName,
+        phone,
+        email,
+        address_line1: addressLine1,
+        address_line2: addressLine2,
+        city,
+        state: stateProvince,
+        postal_code: postalCode,
+        country,
+      },
+    };
+  }, [
+    selectedAddressUuid,
+    recipientFirstName,
+    recipientLastName,
+    authUser?.name,
+    phone,
+    email,
+    addressLine1,
+    addressLine2,
+    city,
+    stateProvince,
+    postalCode,
+    country,
+  ]);
+
+  // Fetch authoritative server preview (shipping, tax, payment fee, grand total)
+  React.useEffect(() => {
+    if (!mounted || !isAuthenticated || !token || items.length === 0) {
+      setPreview(null);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      checkoutApi
+        .preview(token, {
+          ...buildShippingPayload(),
+          shipping_method: shippingMethod,
+          payment_method: paymentMethod,
+        })
+        .then((res) => {
+          setPreview(res.data);
+          if (res.data?.available_payment_methods?.length) {
+            setGateways(res.data.available_payment_methods);
+          }
+        })
+        .catch(() => {
+          // Keep local calculation fallback if preview temporarily fails
+        });
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [mounted, isAuthenticated, token, items.length, buildShippingPayload, shippingMethod, paymentMethod]);
+
+  // Regenerate idempotency key when checkout inputs meaningfully change
+  React.useEffect(() => {
+    idempotencyKeyRef.current = generateIdempotencyKey();
+  }, [selectedAddressUuid, shippingMethod, paymentMethod, items.length]);
+
+  const displaySubtotal = preview ? preview.subtotal : fallbackSubtotal;
+  const displayDiscount = preview ? preview.discount_total : fallbackDiscount;
+  const displayShipping = preview
+    ? preview.shipping_total
+    : shippingMethod === 'express'
+    ? fallbackShipping + 30
+    : fallbackShipping;
+  const displayTax = preview ? preview.tax_total : 0;
+  const displayPaymentFee = preview ? preview.payment_fee : 0;
+  const displayGrandTotal = preview
+    ? preview.grand_total
+    : Math.max(0, displaySubtotal - displayDiscount + displayShipping + displayTax + displayPaymentFee);
+
+  const selectedGatewayObj = gateways.find((g) => g.code === paymentMethod);
 
   if (!mounted) {
     return (
@@ -124,8 +268,20 @@ export default function CheckoutPage() {
     );
   }
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!isAuthenticated || !token) {
+      Swal.fire({
+        icon: 'info',
+        title: 'Sign In Required',
+        text: 'Please sign in to your account to complete checkout.',
+        confirmButtonColor: '#d8373e',
+        confirmButtonText: 'Go to Login',
+      });
+      return;
+    }
+
     if (!agreedTerms) {
       Swal.fire({
         icon: 'warning',
@@ -137,96 +293,93 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (!selectedGatewayObj || !selectedGatewayObj.eligible) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Payment Method Unavailable',
+        text: selectedGatewayObj?.ineligible_reason || 'Please select an active payment method.',
+        confirmButtonColor: '#d8373e',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
-    setTimeout(() => {
-      const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
-      const appliedVoucherIds = [
-        ...Object.values(appliedVendorVouchers),
-        ...(appliedPlatformVoucherId ? [appliedPlatformVoucherId] : []),
-      ];
-      markVouchersAsUsed(appliedVoucherIds);
+    try {
+      let addressPayload = buildShippingPayload();
 
-      // Create rich multi-vendor order
-      const fullCustomerName =
-        `${billingFirstName} ${billingLastName}`.trim() || authUser?.name || 'Customer';
-      const newOrder: MarketplaceOrder = {
-        id: orderId,
-        createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        customerName: fullCustomerName,
-        customerEmail: billingEmail || authUser?.email || 'guest@example.com',
-        customerPhone: billingPhone || authUser?.phone || 'N/A',
-        shippingAddress: {
-          fullName: fullCustomerName,
-          phone: billingPhone || authUser?.phone || 'N/A',
-          street: '1234 Tech Blvd, Apt 4B',
-          city: currentLocation?.city || 'Dhaka - North',
-          region: currentLocation?.region || 'Dhaka',
-          zipCode: currentLocation?.zipCode || '1216',
-        },
-        paymentMethod: (() => {
-          switch (paymentMethod) {
-            case 'bkash':
-              return `bKash Online Payment (${paymentDetails.walletNumber || '017XXXXXXXX'})`;
-            case 'nagad':
-              return `Nagad Mobile Payment (${paymentDetails.walletNumber || '018XXXXXXXX'})`;
-            case 'card':
-              return `Credit / Debit Card (${paymentDetails.cardNumber ? '•••• ' + paymentDetails.cardNumber.slice(-4) : 'Visa/MC'})`;
-            case 'cod':
-              return 'Cash on Delivery (COD)';
-            case 'emi':
-              return `0% EMI (${paymentDetails.emiTenureMonths || 6} Months - ${paymentDetails.emiBank || 'Bank'})`;
-            case 'bank':
-              return 'Escrow Bank Wire Transfer';
-            default:
-              return 'Online Payment';
+      if (selectedAddressUuid === 'new') {
+        const fullName = `${recipientFirstName} ${recipientLastName}`.trim();
+        if (!fullName || !phone.trim() || !addressLine1.trim() || !city.trim()) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Missing Delivery Information',
+            text: 'Please fill in recipient name, phone number, street address, and city.',
+            confirmButtonColor: '#d8373e',
+          });
+          setIsSubmitting(false);
+          return;
+        }
+
+        if (saveNewAddress) {
+          try {
+            const saved = await checkoutApi.createAddress(token, {
+              label: 'home',
+              recipient_name: fullName,
+              phone: phone.trim(),
+              email: email.trim() || undefined,
+              address_line1: addressLine1.trim(),
+              address_line2: addressLine2.trim() || undefined,
+              city: city.trim(),
+              state: stateProvince.trim() || undefined,
+              postal_code: postalCode.trim() || undefined,
+              country: country || 'Bangladesh',
+              is_default: savedAddresses.length === 0,
+            });
+            if (saved.data?.uuid) {
+              addressPayload = { address_uuid: saved.data.uuid };
+            }
+          } catch {
+            // Continue checkout with inline shipping_address snapshot if saving fails
           }
-        })(),
-        paymentStatus: paymentMethod === 'cod' ? 'Pending Cash on Delivery' : paymentMethod === 'bank' ? 'Pending Verification' : 'Paid',
-        subtotal,
-        totalDiscount: totalCombinedDiscount,
-        shippingTotal: shipping,
-        grandTotal: finalGrandTotal,
-        packages: vendorGroups.map((g, idx) => ({
-          packageId: `PKG-${orderId}-${idx + 1}`,
-          packageNumber: idx + 1,
-          totalPackages: vendorGroups.length,
-          vendorId: g.vendor.id,
-          vendorName: g.vendor.name,
-          vendorSlug: g.vendor.slug,
-          vendorLogo: g.vendor.logo,
-          status: 'Order Placed',
-          stepIndex: 0,
-          carrierName: 'Steadfast Express',
-          trackingNumber: `SF-${Math.floor(100000 + Math.random() * 900000)}-BD`,
-          estimatedDeliveryDate: 'In 2-4 business days',
-          subtotal: g.subtotal,
-          shippingFee: g.shippingFee,
-          items: g.items.map((it) => ({
-            id: it.id,
-            productId: it.product.id,
-            title: it.product.title,
-            slug: it.product.slug,
-            image: it.product.images[0] || '/images/product/1.jpg',
-            quantity: it.quantity,
-            price: it.unitPrice,
-          })),
-          checkpoints: [
-            {
-              title: 'Order Placed & Verified',
-              description: 'Order confirmed and routed to seller warehouse for packaging.',
-              date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              isCompleted: true,
-            },
-          ],
-        })),
-      };
+        }
+      }
 
-      createOrder(newOrder);
-      setOrderComplete({ orderId, total: finalGrandTotal });
-      clearCart();
+      const response = await checkoutApi.process(
+        token,
+        {
+          ...addressPayload,
+          shipping_method: shippingMethod,
+          payment_method: paymentMethod,
+          notes: orderNotes.trim() || undefined,
+        },
+        idempotencyKeyRef.current
+      );
+
+      const placedOrders = response.data?.orders || [];
+      const primaryOrder = placedOrders[0];
+      const computedOrderTotal = placedOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      setOrderComplete({
+        orders: placedOrders,
+        groupId: response.data?.group_id || primaryOrder?.group_id || '',
+        paymentMethodName: selectedGatewayObj.name,
+        total: computedOrderTotal || displayGrandTotal,
+      });
+
+      idempotencyKeyRef.current = generateIdempotencyKey();
+      await hydrateCart(true);
+    } catch (error: unknown) {
+      const msg =
+        error instanceof Error ? error.message : 'Unable to place your order. Please try again.';
+      Swal.fire({
+        icon: 'error',
+        title: 'Checkout Failed',
+        text: msg,
+        confirmButtonColor: '#d8373e',
+      });
+    } finally {
       setIsSubmitting(false);
-    }, 1500);
+    }
   };
 
   if (orderComplete) {
@@ -239,7 +392,7 @@ export default function CheckoutPage() {
             </div>
 
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-600 block">
-              Order Confirmed & Placed!
+              Order Placed Successfully!
             </span>
 
             <h1 className="text-2xl font-extrabold text-dark uppercase">
@@ -247,38 +400,44 @@ export default function CheckoutPage() {
             </h1>
 
             <div className="p-4 bg-surface-gray border border-surface-border text-xs text-left space-y-2">
-              <div className="flex justify-between">
-                <span className="text-dark-light">Order Reference:</span>
-                <span className="font-bold text-dark">{orderComplete.orderId}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-dark-light">Total Amount Paid:</span>
+              {orderComplete.groupId && (
+                <div className="flex justify-between">
+                  <span className="text-dark-light">Checkout Group:</span>
+                  <span className="font-mono font-bold text-dark">{orderComplete.groupId}</span>
+                </div>
+              )}
+              {orderComplete.orders.map((ord) => (
+                <div
+                  key={ord.order_number}
+                  className="flex justify-between items-center border-t border-surface-border/60 pt-2"
+                >
+                  <div>
+                    <span className="font-bold text-dark block">{ord.order_number}</span>
+                    <span className="text-[11px] text-dark-light">
+                      Tracking: {ord.tracking_token}
+                    </span>
+                  </div>
+                  <span className="font-bold text-dark">{formatPrice(ord.total)}</span>
+                </div>
+              ))}
+              <div className="flex justify-between border-t border-surface-border pt-2">
+                <span className="text-dark-light">Total Order Value:</span>
                 <span className="font-bold text-primary">{formatPrice(orderComplete.total)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-dark-light">Payment Method:</span>
-                <span className="font-semibold text-dark">
-                  {paymentMethod === 'bkash'
-                    ? 'bKash Online Payment'
-                    : paymentMethod === 'nagad'
-                    ? 'Nagad Mobile Payment'
-                    : paymentMethod === 'card'
-                    ? 'Credit / Debit Card'
-                    : paymentMethod === 'cod'
-                    ? 'Cash on Delivery (COD)'
-                    : paymentMethod === 'emi'
-                    ? '0% EMI Installment'
-                    : 'Escrow Bank Wire Transfer'}
-                </span>
+                <span className="font-semibold text-dark">{orderComplete.paymentMethodName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-dark-light">Estimated Delivery:</span>
-                <span className="font-semibold text-dark">2 - 4 Business Days</span>
+                <span className="text-dark-light">Payment Status:</span>
+                <span className="font-semibold text-amber-700 capitalize">
+                  {orderComplete.orders[0]?.payment_status || 'pending'}
+                </span>
               </div>
             </div>
 
             <p className="text-xs text-dark-light leading-relaxed">
-              We have dispatched your order details to the respective marketplace vendors for fulfillment. You will receive tracking numbers via email.
+              Your order has been routed to fulfillment. You can track delivery progress from your account dashboard.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-3">
@@ -313,7 +472,6 @@ export default function CheckoutPage() {
 
   return (
     <div className="bg-surface-gray pb-16">
-      {/* Breadcrumb Bar */}
       <div className="bg-surface-gray border-b border-surface-border py-4">
         <div className="container mx-auto px-4">
           <nav className="flex items-center gap-2 text-xs text-dark-light">
@@ -332,209 +490,318 @@ export default function CheckoutPage() {
       </div>
 
       <div className="container mx-auto px-4 pt-8">
+        {!isAuthenticated && (
+          <div className="mb-6 bg-surface border border-primary/30 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs text-dark">
+              <LogIn size={18} className="text-primary shrink-0" />
+              <div>
+                <strong className="block">Sign in to complete your checkout</strong>
+                <span className="text-dark-light">
+                  Your cart items will automatically transfer to your account after login.
+                </span>
+              </div>
+            </div>
+            <Link href="/login?redirect=/checkout" className="sqr-btn py-2 px-4 text-xs shrink-0">
+              Sign In &amp; Continue
+            </Link>
+          </div>
+        )}
+
         <form onSubmit={handlePlaceOrder}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Column: Billing & Shipping Forms */}
+            {/* Left Column: Delivery Address & Shipping */}
             <div className="lg:col-span-7 space-y-6">
-              {/* Billing Details */}
               <div className="bg-surface p-6 sm:p-8 border border-surface-border shadow-sm space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-border pb-3">
                   <h2 className="text-base font-bold uppercase tracking-wider text-dark">
-                    Billing Details
+                    Shipping &amp; Delivery Details
                   </h2>
-                  {!isAuthenticated ? (
-                    <Link
-                      href="/login?redirect=/checkout"
-                      className="text-xs font-semibold text-primary hover:underline"
-                    >
-                      Already have an account? Sign In →
-                    </Link>
-                  ) : (
+                  {isAuthenticated && (
                     <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5">
                       Signed in as {authUser?.name}
                     </span>
                   )}
                 </div>
 
-                {/* Destination info from Product Page Location Selector */}
                 {currentLocation && (
                   <div className="p-2.5 bg-primary-light/40 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-dark gap-2">
                     <div className="flex items-center gap-2">
                       <MapPin size={14} className="text-primary shrink-0" />
                       <span>
-                        Estimated Shipping Destination: <strong>{currentLocation.city}, {currentLocation.area}</strong> ({currentLocation.region})
+                        Detected Area: <strong>{currentLocation.city}, {currentLocation.area}</strong>
                       </span>
                     </div>
                     <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 uppercase self-start sm:self-auto shrink-0">
-                      COD Available
+                      COD Supported
                     </span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      First Name *
+                {/* Saved Addresses */}
+                {isAuthenticated && savedAddresses.length > 0 && (
+                  <div className="space-y-2.5">
+                    <label className="block font-semibold uppercase text-[10px] text-dark-light">
+                      Choose Saved Address
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={billingFirstName}
-                      onChange={(e) => setBillingFirstName(e.target.value)}
-                      placeholder="John"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Last Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={billingLastName}
-                      onChange={(e) => setBillingLastName(e.target.value)}
-                      placeholder="Doe"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      {savedAddresses.map((addr) => (
+                        <label
+                          key={addr.uuid}
+                          className={`p-3 border cursor-pointer flex items-start gap-2.5 transition-colors ${
+                            selectedAddressUuid === addr.uuid
+                              ? 'border-primary bg-primary/5'
+                              : 'border-surface-border hover:border-primary/40'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="saved_address"
+                            checked={selectedAddressUuid === addr.uuid}
+                            onChange={() => setSelectedAddressUuid(addr.uuid)}
+                            className="accent-primary mt-0.5"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 font-bold text-dark">
+                              <span>{addr.recipient_name}</span>
+                              <span className="text-[10px] uppercase px-1.5 py-0.2 bg-surface-gray border border-surface-border font-semibold">
+                                {addr.label}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-dark-light mt-0.5 line-clamp-2">
+                              {addr.address_line1}
+                              {addr.address_line2 ? `, ${addr.address_line2}` : ''}, {addr.city}, {addr.country}
+                            </p>
+                            <p className="text-[11px] text-dark font-medium mt-0.5">{addr.phone}</p>
+                          </div>
+                        </label>
+                      ))}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={billingEmail}
-                      onChange={(e) => setBillingEmail(e.target.value)}
-                      placeholder="john.doe@example.com"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                    />
+                      <label
+                        className={`p-3 border cursor-pointer flex items-center gap-2.5 transition-colors ${
+                          selectedAddressUuid === 'new'
+                            ? 'border-primary bg-primary/5'
+                            : 'border-surface-border hover:border-primary/40'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="saved_address"
+                          checked={selectedAddressUuid === 'new'}
+                          onChange={() => setSelectedAddressUuid('new')}
+                          className="accent-primary"
+                        />
+                        <Plus size={14} className="text-primary" />
+                        <span className="font-bold text-dark">Add New Delivery Address</span>
+                      </label>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={billingPhone}
-                      onChange={(e) => setBillingPhone(e.target.value)}
-                      placeholder="+880 1712-345678"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                </div>
+                )}
 
-                <div className="text-xs">
-                  <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                    Country / Region *
-                  </label>
-                  <select
-                    required
-                    className="w-full h-9 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none cursor-pointer"
-                  >
-                    <option value="US">United States</option>
-                    <option value="CA">Canada</option>
-                    <option value="GB">United Kingdom</option>
-                    <option value="AU">Australia</option>
-                  </select>
-                </div>
-
-                <div className="text-xs">
-                  <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                    Street Address *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="House number and street name"
-                    className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none mb-2"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Apartment, suite, unit, etc. (optional)"
-                    className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Town / City *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="San Jose"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      State / Province *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="California"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
-                      Postal Code / ZIP *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="95112"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Ship to Different Address Checkbox */}
-                <div className="pt-2">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-dark cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={shipDifferent}
-                      onChange={(e) => setShipDifferent(e.target.checked)}
-                      className="accent-primary w-4 h-4"
-                    />
-                    <span>Ship to a different address?</span>
-                  </label>
-                </div>
-
-                {/* Optional Different Shipping Address Accordion */}
-                {shipDifferent && (
-                  <div className="pt-4 border-t border-surface-border space-y-4 animate-fadeIn">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-dark">
-                      Shipping Address
-                    </h3>
+                {/* New Address Form */}
+                {selectedAddressUuid === 'new' && (
+                  <div className="space-y-4 pt-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                          First Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={recipientFirstName}
+                          onChange={(e) => setRecipientFirstName(e.target.value)}
+                          placeholder="First name"
+                          className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                          Last Name
+                        </label>
+                        <input
+                          type="text"
+                          value={recipientLastName}
+                          onChange={(e) => setRecipientLastName(e.target.value)}
+                          placeholder="Last name"
+                          className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                          Email Address *
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="customer@example.com"
+                          className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                          Phone Number *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="+880 1712-345678"
+                          className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="text-xs">
+                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                        Country / Region *
+                      </label>
+                      <select
+                        required
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        className="w-full h-9 px-3 border border-surface-border bg-surface focus:border-primary focus:outline-none cursor-pointer"
+                      >
+                        <option value="Bangladesh">Bangladesh</option>
+                        <option value="USA">United States</option>
+                        <option value="UK">United Kingdom</option>
+                        <option value="India">India</option>
+                      </select>
+                    </div>
+
+                    <div className="text-xs">
+                      <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                        Street Address *
+                      </label>
                       <input
                         type="text"
-                        placeholder="Recipient Name"
-                        className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        required
+                        value={addressLine1}
+                        onChange={(e) => setAddressLine1(e.target.value)}
+                        placeholder="House number and street name"
+                        className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none mb-2"
                       />
                       <input
                         type="text"
-                        placeholder="Recipient Phone"
+                        value={addressLine2}
+                        onChange={(e) => setAddressLine2(e.target.value)}
+                        placeholder="Apartment, floor, landmark (optional)"
                         className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
                       />
                     </div>
-                    <input
-                      type="text"
-                      placeholder="Shipping Street Address"
-                      className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none text-xs"
-                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                          City *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          placeholder="Dhaka"
+                          className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                          District / State
+                        </label>
+                        <input
+                          type="text"
+                          value={stateProvince}
+                          onChange={(e) => setStateProvince(e.target.value)}
+                          placeholder="Dhaka Division"
+                          className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold uppercase text-[10px] text-dark-light mb-1">
+                          Postal Code
+                        </label>
+                        <input
+                          type="text"
+                          value={postalCode}
+                          onChange={(e) => setPostalCode(e.target.value)}
+                          placeholder="1205"
+                          className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {isAuthenticated && (
+                      <label className="inline-flex items-center gap-2 text-xs text-dark cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={saveNewAddress}
+                          onChange={(e) => setSaveNewAddress(e.target.checked)}
+                          className="accent-primary w-4 h-4"
+                        />
+                        <span>Save this address to my account</span>
+                      </label>
+                    )}
                   </div>
                 )}
+
+                {/* Shipping Speed Selector */}
+                <div className="pt-3 border-t border-surface-border space-y-2 text-xs">
+                  <label className="block font-semibold uppercase text-[10px] text-dark-light">
+                    Delivery Method
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label
+                      className={`p-3 border cursor-pointer flex items-center justify-between ${
+                        shippingMethod === 'standard'
+                          ? 'border-primary bg-primary/5'
+                          : 'border-surface-border'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="shipping_method"
+                          checked={shippingMethod === 'standard'}
+                          onChange={() => setShippingMethod('standard')}
+                          className="accent-primary"
+                        />
+                        <div>
+                          <span className="font-bold text-dark block">Standard Delivery</span>
+                          <span className="text-[11px] text-dark-light">3–5 business days</span>
+                        </div>
+                      </div>
+                      <Truck size={15} className="text-primary" />
+                    </label>
+
+                    <label
+                      className={`p-3 border cursor-pointer flex items-center justify-between ${
+                        shippingMethod === 'express'
+                          ? 'border-primary bg-primary/5'
+                          : 'border-surface-border'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="shipping_method"
+                          checked={shippingMethod === 'express'}
+                          onChange={() => setShippingMethod('express')}
+                          className="accent-primary"
+                        />
+                        <div>
+                          <span className="font-bold text-dark block">Express Delivery</span>
+                          <span className="text-[11px] text-dark-light">1–2 business days</span>
+                        </div>
+                      </div>
+                      <Truck size={15} className="text-primary" />
+                    </label>
+                  </div>
+                </div>
 
                 {/* Order Notes */}
                 <div className="pt-2 text-xs">
@@ -542,175 +809,113 @@ export default function CheckoutPage() {
                     Order Notes (Optional)
                   </label>
                   <textarea
-                    rows={3}
-                    placeholder="Notes about your order, e.g. special instructions for delivery."
+                    rows={2}
+                    value={orderNotes}
+                    onChange={(e) => setOrderNotes(e.target.value)}
+                    placeholder="Notes about your order, e.g. call before delivery."
                     className="w-full p-3 border border-surface-border focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Order Review & Multi-Vendor Breakdown */}
+            {/* Right Column: Order Review & Payment Selection */}
             <div className="lg:col-span-5 space-y-6">
               <div className="bg-surface p-6 sm:p-8 border border-surface-border shadow-sm space-y-6">
                 <h2 className="text-base font-bold uppercase tracking-wider text-dark border-b border-surface-border pb-3">
                   Your Order Review
                 </h2>
 
-                {/* Multi-Vendor Items List */}
+                {/* Vendor Item Breakdown */}
                 <div className="space-y-4">
-                  {vendorGroups.map((group) => {
-                    const availableForVendor = getVouchersForVendor(group.vendor.id).filter((v) => isCollected(v.id));
-                    const selectedVoucherId = appliedVendorVouchers[group.vendor.id] || '';
-                    const discountVal = vendorVoucherDiscounts[group.vendor.id] || 0;
-
-                    return (
-                      <div
-                        key={group.vendor.id}
-                        className="border border-surface-border p-3.5 bg-surface-gray/50 space-y-2.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between font-bold text-dark border-b border-surface-border pb-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <Store size={14} className="text-primary" />
-                            <span>{group.vendor.name}</span>
-                          </div>
-                          <span className="text-[11px] text-dark-light font-normal">
-                            Shipping: {group.subtotal > 300 ? 'FREE' : formatPrice(group.shippingFee)}
-                          </span>
+                  {vendorGroups.map((group) => (
+                    <div
+                      key={group.vendor.id}
+                      className="border border-surface-border p-3.5 bg-surface-gray/50 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-bold text-dark border-b border-surface-border pb-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Store size={14} className="text-primary" />
+                          <span>{group.vendor.name}</span>
                         </div>
-
-                        <ul className="divide-y divide-surface-border/50">
-                          {group.items.map((item) => (
-                            <li key={item.id} className="py-2 flex items-center justify-between">
-                              <div className="pr-2">
-                                <span className="font-semibold text-dark block line-clamp-1">
-                                  {item.product.title}
-                                </span>
-                                <span className="text-[11px] text-dark-light">
-                                  Qty: {item.quantity} × {formatPrice(item.unitPrice)}
-                                </span>
-                              </div>
-                              <span className="font-bold text-dark shrink-0">
-                                {formatPrice(item.subtotal)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-
-                        {/* Store Voucher Selector for this Vendor */}
-                        <div className="pt-2 border-t border-surface-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                          <div className="flex items-center gap-1.5 text-[11px] text-dark font-semibold">
-                            <Ticket size={12} className="text-primary" />
-                            <span>Store Voucher:</span>
-                          </div>
-
-                          {availableForVendor.length > 0 ? (
-                            <div className="flex items-center gap-2">
-                              <select
-                                value={selectedVoucherId}
-                                onChange={(e) => applyVendorVoucher(group.vendor.id, e.target.value || null)}
-                                className="text-[11px] h-7 px-2 border border-surface-border bg-surface text-dark font-medium focus:border-primary focus:outline-none"
-                              >
-                                <option value="">No Store Voucher</option>
-                                {availableForVendor.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.code} - {v.discountType === 'fixed' ? `$${v.discountValue} OFF` : `${v.discountValue}% OFF`} (Min ${v.minSpend})
-                                  </option>
-                                ))}
-                              </select>
-                              {discountVal > 0 && (
-                                <span className="text-[11px] font-bold text-emerald-600 whitespace-nowrap">
-                                  -{formatPrice(discountVal)}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-[10px] text-dark-light italic">
-                              No store voucher collected
-                            </span>
-                          )}
-                        </div>
+                        <span className="text-[11px] text-dark-light font-normal">
+                          {group.items.length} item(s)
+                        </span>
                       </div>
-                    );
-                  })}
+
+                      <ul className="divide-y divide-surface-border/50">
+                        {group.items.map((item) => (
+                          <li key={item.id} className="py-2 flex items-center justify-between">
+                            <div className="pr-2">
+                              <span className="font-semibold text-dark block line-clamp-1">
+                                {item.product.title}
+                              </span>
+                              <span className="text-[11px] text-dark-light">
+                                Qty: {item.quantity} × {formatPrice(item.unitPrice)}
+                              </span>
+                            </div>
+                            <span className="font-bold text-dark shrink-0">
+                              {formatPrice(item.subtotal)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
 
-                {/* Calculation breakdown */}
+                {/* Authoritative Price Summary */}
                 <div className="space-y-2 text-xs border-t border-surface-border pt-4">
                   <div className="flex justify-between text-dark-muted">
                     <span>Items Subtotal:</span>
-                    <span className="font-semibold text-dark">{formatPrice(subtotal)}</span>
+                    <span className="font-semibold text-dark">{formatPrice(displaySubtotal)}</span>
                   </div>
 
-                  {cartCouponDiscount > 0 && (
+                  {displayDiscount > 0 && (
                     <div className="flex justify-between text-emerald-600 font-semibold">
-                      <span>Cart Coupon Discount:</span>
-                      <span>-{formatPrice(cartCouponDiscount)}</span>
-                    </div>
-                  )}
-
-                  {totalVendorVoucherDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-600 font-semibold">
-                      <span>Store Vouchers Savings:</span>
-                      <span>-{formatPrice(totalVendorVoucherDiscount)}</span>
-                    </div>
-                  )}
-
-                  {platformVoucherDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-600 font-semibold">
-                      <span>Platform Voucher Savings:</span>
-                      <span>-{formatPrice(platformVoucherDiscount)}</span>
+                      <span>Coupon Discount:</span>
+                      <span>-{formatPrice(displayDiscount)}</span>
                     </div>
                   )}
 
                   <div className="flex justify-between text-dark-muted">
-                    <span>Combined Shipping (All Vendors):</span>
+                    <span>Shipping ({shippingMethod === 'express' ? 'Express' : 'Standard'}):</span>
                     <span className="font-semibold text-dark">
-                      {shipping === 0 ? 'FREE' : formatPrice(shipping)}
+                      {displayShipping === 0 ? 'FREE' : formatPrice(displayShipping)}
                     </span>
                   </div>
 
-                  {/* Platform Voucher Selector */}
-                  <div className="py-2 px-3 bg-surface-gray border border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 my-2">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-dark">
-                      <Ticket size={13} className="text-primary" />
-                      <span>Marketplace Platform Voucher:</span>
+                  {displayTax > 0 && (
+                    <div className="flex justify-between text-dark-muted">
+                      <span>Estimated Tax:</span>
+                      <span className="font-semibold text-dark">{formatPrice(displayTax)}</span>
                     </div>
-                    {getPlatformVouchers().filter((v) => isCollected(v.id)).length > 0 ? (
-                      <select
-                        value={appliedPlatformVoucherId || ''}
-                        onChange={(e) => applyPlatformVoucher(e.target.value || null)}
-                        className="text-[11px] h-7 px-2 border border-surface-border bg-surface text-dark font-medium focus:border-primary focus:outline-none"
-                      >
-                        <option value="">Select Platform Voucher</option>
-                        {getPlatformVouchers()
-                          .filter((v) => isCollected(v.id))
-                          .map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.code} - {v.discountType === 'fixed' ? `$${v.discountValue} OFF` : `${v.discountValue}% OFF`} (Min ${v.minSpend})
-                            </option>
-                          ))}
-                      </select>
-                    ) : (
-                      <span className="text-[10px] text-dark-light italic">None collected</span>
-                    )}
-                  </div>
+                  )}
+
+                  {displayPaymentFee > 0 && (
+                    <div className="flex justify-between text-dark-muted">
+                      <span>Payment Fee ({selectedGatewayObj?.name}):</span>
+                      <span className="font-semibold text-dark">{formatPrice(displayPaymentFee)}</span>
+                    </div>
+                  )}
 
                   <div className="flex justify-between text-base font-bold text-dark pt-2 border-t border-surface-border">
                     <span>Grand Total:</span>
                     <span className="text-primary text-xl font-black">
-                      {formatPrice(finalGrandTotal)}
+                      {formatPrice(displayGrandTotal)}
                     </span>
                   </div>
                 </div>
 
-                {/* Multi-Gateway Payment Selector (bKash, Nagad, Cards, COD, 0% EMI, Bank Escrow) */}
+                {/* Dynamic Admin-Controlled Payment Methods (COD Active, Future Gateways Configurable) */}
                 <PaymentGatewaySelector
-                  grandTotal={finalGrandTotal}
+                  grandTotal={displayGrandTotal}
                   selectedMethod={paymentMethod}
                   onMethodChange={setPaymentMethod}
                   paymentDetails={paymentDetails}
                   onDetailsChange={setPaymentDetails}
+                  gateways={gateways}
+                  loading={loadingGateways}
                 />
 
                 {/* Terms Acceptance */}
@@ -732,14 +937,13 @@ export default function CheckoutPage() {
                   </label>
                 </div>
 
-                {/* Submit Place Order Button */}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !isAuthenticated || gateways.length === 0}
                   className="sqr-btn w-full py-3.5 text-center flex items-center justify-center gap-2 text-sm disabled:opacity-50"
                 >
                   <Lock size={16} />
-                  <span>{isSubmitting ? 'Processing Order...' : 'Place Order Now'}</span>
+                  <span>{isSubmitting ? 'Placing Order...' : 'Place Order Now'}</span>
                 </button>
               </div>
             </div>

@@ -8,3 +8,4 @@ export * from './modules/cart.api';
 export * from './modules/wishlist.api';
 export * from './modules/notification.api';
 export * from './modules/cms.api';
+export * from './modules/checkout.api';

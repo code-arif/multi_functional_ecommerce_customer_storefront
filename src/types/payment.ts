@@ -1,11 +1,37 @@
 export type PaymentGatewayType =
+  | 'cod'
+  | 'stripe'
+  | 'sslcommerz'
   | 'bkash'
   | 'nagad'
   | 'rocket'
-  | 'card'
-  | 'cod'
-  | 'emi'
-  | 'bank';
+  | 'bank_transfer'
+  | string;
+
+export interface PublicPaymentGatewayDto {
+  uuid: string;
+  code: string;
+  driver: string;
+  name: string;
+  category: 'cod' | 'online' | 'manual' | string;
+  description: string | null;
+  instructions: string | null;
+  icon: string | null;
+  mode: 'sandbox' | 'live' | string;
+  is_default: boolean;
+  requires_online_action: boolean;
+  fee_type: 'none' | 'fixed' | 'percentage' | string;
+  fee_amount: number;
+  min_order_amount: number | null;
+  max_order_amount: number | null;
+  supported_currencies: string[];
+  public_config?: Record<string, unknown>;
+  settings?: Record<string, unknown>;
+  sort_order: number;
+  eligible: boolean;
+  ineligible_reason: string | null;
+  calculated_fee: number;
+}
 
 export interface PaymentDetails {
   method: PaymentGatewayType;
@@ -19,12 +45,4 @@ export interface PaymentDetails {
   emiBank?: string;
   emiTenureMonths?: number;
   emiMonthlyAmount?: number;
-}
-
-export interface EmiBankOption {
-  id: string;
-  name: string;
-  tenures: number[]; // e.g. [3, 6, 9, 12]
-  minAmount: number;
-  interestRate: number; // 0 for 0% EMI
 }
