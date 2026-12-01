@@ -19,6 +19,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { useReturnsStore } from '@/store/returns-store';
+import { useAuthStore } from '@/store/auth-store';
+import { returnsApi, BackendReturnRequestDto } from '@/lib/api/modules/orders.api';
 import { formatPrice } from '@/lib/utils';
 import { useChatStore } from '@/store/chat-store';
 import Swal, { confirmAlert, notifyAlert } from '@/lib/sweetalert';
@@ -30,10 +32,92 @@ const RETURN_STEPS = [
   'Refund Completed',
 ];
 
+function mapRemoteStatusToStep(status: string): number {
+  switch (status) {
+    case 'refunded':
+    case 'qc_passed':
+      return 3;
+    case 'pickup_scheduled':
+    case 'in_transit':
+    case 'received_at_warehouse':
+      return 2;
+    case 'vendor_approved':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
 export const AccountReturnsTab: React.FC = () => {
-  const { returns, cancelReturnRequest } = useReturnsStore();
+  const { returns: localReturns, cancelReturnRequest } = useReturnsStore();
+  const authToken = useAuthStore((state) => state.token);
   const openChatWidget = useChatStore((state) => state.openWidget);
   const [copiedCode, setCopiedCode] = React.useState<string | null>(null);
+  const [remoteReturns, setRemoteReturns] = React.useState<BackendReturnRequestDto[]>([]);
+
+  const loadRemoteReturns = React.useCallback(async () => {
+    if (!authToken) return;
+    try {
+      const res = await returnsApi.list(authToken);
+      setRemoteReturns(res.data || []);
+    } catch {}
+  }, [authToken]);
+
+  React.useEffect(() => {
+    loadRemoteReturns();
+  }, [loadRemoteReturns]);
+
+  const handleDisputeRemote = async (rmaUuid: string, rmaNumber: string) => {
+    if (!authToken) return;
+    const res = await Swal.fire({
+      title: `Dispute RMA #${rmaNumber}?`,
+      input: 'text',
+      inputLabel: 'Explain why platform arbitration is requested',
+      inputPlaceholder: 'Item arrived defective despite packaging photo',
+      showCancelButton: true,
+      confirmButtonText: 'Escalate to Admin',
+      confirmButtonColor: '#d8373e',
+    });
+    if (!res.isConfirmed || !res.value) return;
+    try {
+      await returnsApi.dispute(authToken, rmaUuid, String(res.value));
+      notifyAlert({ title: 'Dispute Submitted', text: 'Admin arbitration team has been notified.', icon: 'success' });
+      loadRemoteReturns();
+    } catch (e: unknown) {
+      notifyAlert({ title: 'Unable to Dispute', text: e instanceof Error ? e.message : 'Request failed.', icon: 'error' });
+    }
+  };
+
+  const returns = React.useMemo(() => {
+    if (remoteReturns.length > 0) {
+      return remoteReturns.map((r) => ({
+        id: r.rma_number,
+        remoteUuid: r.uuid,
+        rawStatus: r.status,
+        orderId: r.order?.order_number || '',
+        createdAt: r.created_at ? new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '',
+        status: r.status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        stepIndex: mapRemoteStatusToStep(r.status),
+        vendorId: r.vendor?.uuid || '1',
+        vendorName: r.vendor?.shop_name || 'Marketplace Seller',
+        returnTrackingCode: r.return_tracking_number || undefined,
+        returnCarrier: r.warehouse?.name || 'Origin Warehouse',
+        reason: r.reason_code,
+        comments: r.reason_details || 'Submitted via customer return portal.',
+        refundAmount: Number(r.refund_amount || 0),
+        resolution: r.resolution_type === 'store_credit' ? 'refund_wallet' : r.resolution_type,
+        items: (r.items || []).map((it) => ({
+          id: it.uuid,
+          title: it.product_name || 'Returned Product',
+          image: it.product_image || '/images/product/1.jpg',
+          quantity: it.quantity,
+          price: Number(it.unit_refund_amount || 0),
+          color: undefined,
+        })),
+      }));
+    }
+    return localReturns;
+  }, [remoteReturns, localReturns]);
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
@@ -318,16 +402,28 @@ export const AccountReturnsTab: React.FC = () => {
                       </span>
                     </div>
 
-                    {!isCompleted && !isCancelled && (
-                      <button
-                        type="button"
-                        onClick={() => handleCancelReturn(ret.id, ret.vendorName)}
-                        className="text-xs text-dark-muted hover:text-primary transition-colors flex items-center gap-1 self-start sm:self-auto"
-                      >
-                        <Trash2 size={12} />
-                        <span>Cancel Request</span>
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                      {(ret as { remoteUuid?: string; rawStatus?: string }).remoteUuid &&
+                        ['rejected', 'qc_failed'].includes((ret as { rawStatus?: string }).rawStatus || '') && (
+                          <button
+                            type="button"
+                            onClick={() => handleDisputeRemote((ret as { remoteUuid: string }).remoteUuid, ret.id)}
+                            className="sqr-btn-outline !px-2.5 !py-1 text-[11px] font-semibold"
+                          >
+                            Escalate Dispute
+                          </button>
+                        )}
+                      {!isCompleted && !isCancelled && !(ret as { remoteUuid?: string }).remoteUuid && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancelReturn(ret.id, ret.vendorName)}
+                          className="text-xs text-dark-muted hover:text-primary transition-colors flex items-center gap-1"
+                        >
+                          <Trash2 size={12} />
+                          <span>Cancel Request</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

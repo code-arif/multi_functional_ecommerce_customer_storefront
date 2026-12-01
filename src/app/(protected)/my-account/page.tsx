@@ -41,13 +41,15 @@ import { useOrderStore } from '@/store/order-store';
 import { OrderTrackingModal, OrderInvoiceModal } from '@/components/modules/order-tracking';
 import { MarketplaceOrder } from '@/types/order';
 import { useReturnsStore } from '@/store/returns-store';
-import { AccountReturnsTab } from '@/components/modules/returns';
+import { AccountReturnsTab, ReturnRequestModal } from '@/components/modules/returns';
+import { OrderPackage } from '@/types/order';
 import { useVendorStore } from '@/store/vendor-store';
 import { AccountFollowedStoresTab, VendorOnboardingWizard } from '@/components/modules/vendor';
 import { AccountWishlistTab } from '@/components/modules/wishlist';
 import { useWishlistStore } from '@/store/wishlist-store';
 import { useAuthStore } from '@/store/auth-store';
 import { ApiError } from '@/lib/api/client';
+import { ordersApi, mapBackendOrderToMarketplaceOrder } from '@/lib/api/modules/orders.api';
 
 interface OrderHistoryItem {
   id: string;
@@ -131,6 +133,7 @@ function MyAccountContent() {
   const [addressNotice, setAddressNotice] = React.useState<string | null>(null);
 
   const authUser = useAuthStore((state) => state.user);
+  const authToken = useAuthStore((state) => state.token);
   const authLogout = useAuthStore((state) => state.logout);
   const authUpdateProfile = useAuthStore((state) => state.updateProfile);
 
@@ -171,10 +174,63 @@ function MyAccountContent() {
   const userVouchers = getCollectedVouchers();
   const [voucherFilter, setVoucherFilter] = React.useState<'all' | 'available' | 'used'>('available');
 
-  // Orders store sync & tracking modal
-  const orders = useOrderStore((state) => state.orders);
+  // Orders store sync + live API hydration
+  const localOrders = useOrderStore((state) => state.orders);
+  const [remoteOrders, setRemoteOrders] = React.useState<Array<ReturnType<typeof mapBackendOrderToMarketplaceOrder>>>([]);
+  const orders = remoteOrders.length > 0 ? remoteOrders : localOrders;
   const [selectedOrderForTracking, setSelectedOrderForTracking] = React.useState<MarketplaceOrder | null>(null);
+  const [returnTarget, setReturnTarget] = React.useState<{ order: MarketplaceOrder; pkg: OrderPackage } | null>(null);
   const [selectedOrderForInvoice, setSelectedOrderForInvoice] = React.useState<MarketplaceOrder | null>(null);
+
+  const loadCustomerOrders = React.useCallback(async () => {
+    if (!authToken) return;
+    try {
+      const res = await ordersApi.list(authToken, 1);
+      if (Array.isArray(res.data)) {
+        setRemoteOrders(res.data.map(mapBackendOrderToMarketplaceOrder));
+      }
+    } catch {
+      // Keep fallback local orders if API request fails
+    }
+  }, [authToken]);
+
+  React.useEffect(() => {
+    if (mounted && authToken) {
+      loadCustomerOrders();
+    }
+  }, [mounted, authToken, loadCustomerOrders]);
+
+  const handleOpenTracking = async (order: MarketplaceOrder) => {
+    setSelectedOrderForTracking(order);
+    if (authToken) {
+      try {
+        const res = await ordersApi.show(authToken, order.id);
+        if (res.data) {
+          setSelectedOrderForTracking(mapBackendOrderToMarketplaceOrder(res.data));
+        }
+      } catch {}
+    }
+  };
+
+  const handleRequestCancel = async (orderNumber: string) => {
+    const result = await Swal.fire({
+      title: `Cancel Order #${orderNumber}?`,
+      input: 'text',
+      inputLabel: 'Reason for cancellation',
+      inputPlaceholder: 'Changed my mind / ordered wrong item',
+      showCancelButton: true,
+      confirmButtonText: 'Submit Cancel Request',
+      confirmButtonColor: '#d8373e',
+    });
+    if (!result.isConfirmed || !authToken) return;
+    try {
+      await ordersApi.requestCancel(authToken, orderNumber, String(result.value || 'Customer requested cancellation'));
+      notifyAlert({ title: 'Cancel Request Sent', text: 'Your seller or admin will review your request shortly.', icon: 'success' });
+      loadCustomerOrders();
+    } catch (e: unknown) {
+      notifyAlert({ title: 'Unable to Cancel', text: e instanceof Error ? e.message : 'Request failed.', icon: 'error' });
+    }
+  };
 
   // Returns store sync
   const returnRequests = useReturnsStore((state) => state.returns);
@@ -850,18 +906,19 @@ function MyAccountContent() {
                           const hasInTransit = packages.some(
                             (p) => p.status === 'Shipped' || p.status === 'Out for Delivery'
                           );
+                          const isCancelled = (order as { rawStatus?: string }).rawStatus === 'cancelled';
 
                           const statusBadgeClass = allDelivered
                             ? 'bg-emerald-100 text-emerald-800'
+                            : isCancelled
+                            ? 'bg-red-100 text-red-700'
                             : hasInTransit
-                            ? 'bg-blue-100 text-blue-800'
+                            ? 'bg-sky-100 text-sky-800'
                             : 'bg-amber-100 text-amber-800';
 
-                          const statusText = allDelivered
-                            ? 'Delivered'
-                            : hasInTransit
-                            ? 'In Transit'
-                            : 'Processing';
+                          const statusText = (order as { statusLabel?: string }).statusLabel || (
+                            allDelivered ? 'Delivered' : hasInTransit ? 'In Transit' : 'Processing'
+                          );
 
                           const sellerNames = packages.length > 0
                             ? packages.map((p) => p.vendorName).join(', ')
@@ -872,7 +929,7 @@ function MyAccountContent() {
                               <td className="p-3 font-bold text-dark">
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedOrderForTracking(order)}
+                                  onClick={() => handleOpenTracking(order)}
                                   className="hover:text-primary transition-colors hover:underline text-left"
                                 >
                                   #{order.id}
@@ -899,16 +956,34 @@ function MyAccountContent() {
                               <td className="p-3 font-bold text-primary whitespace-nowrap">
                                 {formatPrice(order.grandTotal)}
                               </td>
-                              <td className="p-3 text-center whitespace-nowrap">
+                              <td className="p-3 text-center whitespace-nowrap space-x-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedOrderForTracking(order)}
+                                  onClick={() => handleOpenTracking(order)}
                                   className="sqr-btn !px-3 !py-1 text-[10px] inline-flex items-center gap-1.5 shadow-2xs"
                                   title="View Multi-Vendor Tracking & Details"
                                 >
                                   <Truck size={12} />
                                   <span>Track Order</span>
                                 </button>
+                                {(order as { rawStatus?: string }).rawStatus === 'delivered' && order.packages?.[0] && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setReturnTarget({ order, pkg: order.packages[0] })}
+                                    className="sqr-btn-outline !px-2.5 !py-1 text-[10px] inline-flex items-center"
+                                  >
+                                    Return Item
+                                  </button>
+                                )}
+                                {(order as { canBeCancelled?: boolean }).canBeCancelled && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRequestCancel(order.id)}
+                                    className="sqr-btn-outline !px-2.5 !py-1 text-[10px] inline-flex items-center"
+                                  >
+                                    Cancel
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           );
@@ -1557,6 +1632,18 @@ function MyAccountContent() {
         order={selectedOrderForInvoice}
         isOpen={!!selectedOrderForInvoice}
         onClose={() => setSelectedOrderForInvoice(null)}
+      />
+
+      {/* Customer Return Request (RMA) Modal */}
+      <ReturnRequestModal
+        isOpen={!!returnTarget}
+        order={returnTarget?.order || null}
+        pkg={returnTarget?.pkg || null}
+        onClose={() => setReturnTarget(null)}
+        onSuccess={() => {
+          loadCustomerOrders();
+          handleTabChange('returns');
+        }}
       />
     </div>
   );

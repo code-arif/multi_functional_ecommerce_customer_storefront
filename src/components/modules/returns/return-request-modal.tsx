@@ -19,6 +19,8 @@ import { Modal } from '@/components/ui';
 import { MarketplaceOrder, OrderPackage } from '@/types/order';
 import { ReturnItem, ReturnResolution } from '@/types/return';
 import { useReturnsStore } from '@/store/returns-store';
+import { useAuthStore } from '@/store/auth-store';
+import { returnsApi } from '@/lib/api/modules/orders.api';
 import { formatPrice } from '@/lib/utils';
 import Swal, { notifyAlert, confirmAlert } from '@/lib/sweetalert';
 
@@ -47,6 +49,7 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({
   onSuccess,
 }) => {
   const { createReturnRequest } = useReturnsStore();
+  const authToken = useAuthStore((state) => state.token);
 
   const [selectedItems, setSelectedItems] = React.useState<Record<string, boolean>>({});
   const [reason, setReason] = React.useState(RETURN_REASONS[0]);
@@ -148,32 +151,60 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({
     if (confirmRes.isConfirmed) {
       setIsSubmitting(true);
 
-      createReturnRequest({
-        orderId: order.id,
-        packageId: pkg.packageId,
-        vendorId: pkg.vendorId,
-        vendorName: pkg.vendorName,
-        vendorSlug: pkg.vendorSlug,
-        reason,
-        resolution,
-        comments: comments.trim(),
-        photos,
-        refundAmount: totalRefundAmount,
-        items: itemsToReturn,
-      });
+      try {
+        if (authToken) {
+          const resolutionMap: Record<ReturnResolution, 'refund' | 'store_credit' | 'replacement'> = {
+            refund_original: 'refund',
+            refund_wallet: 'store_credit',
+            replacement: 'replacement',
+          };
 
-      setIsSubmitting(false);
-      onClose();
+          await returnsApi.create(authToken, order.id, {
+            reason_code: reason,
+            reason_details: comments.trim(),
+            resolution_type: resolutionMap[resolution] || 'refund',
+            evidence_images: photos.filter((p) => p.startsWith('data:') || p.startsWith('http')),
+            items: itemsToReturn.map((it) => ({
+              order_item_uuid: it.id,
+              quantity: it.quantity,
+              condition_reported: 'damaged',
+            })),
+          });
+        } else {
+          createReturnRequest({
+            orderId: order.id,
+            packageId: pkg.packageId,
+            vendorId: pkg.vendorId,
+            vendorName: pkg.vendorName,
+            vendorSlug: pkg.vendorSlug,
+            reason,
+            resolution,
+            comments: comments.trim(),
+            photos,
+            refundAmount: totalRefundAmount,
+            items: itemsToReturn,
+          });
+        }
 
-      notifyAlert({
-        title: 'Return Request Submitted! 📦',
-        text: `Your return request for ${pkg.vendorName} is now under review.`,
-        icon: 'success',
-        timer: 2500,
-      });
+        onClose();
+        notifyAlert({
+          title: 'Return Request Submitted!',
+          text: `Your RMA request for ${pkg.vendorName} is now under review.`,
+          icon: 'success',
+          timer: 2500,
+        });
 
-      if (onSuccess) {
-        onSuccess();
+        if (onSuccess) {
+          onSuccess();
+        }
+      } catch (err: unknown) {
+        notifyAlert({
+          title: 'Unable to Submit Return',
+          text: err instanceof Error ? err.message : 'Could not create return request.',
+          icon: 'error',
+        });
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
