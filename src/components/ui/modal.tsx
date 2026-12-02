@@ -53,7 +53,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
           >
             {title && (
-              <DialogPrimitive.Title className="text-lg font-bold text-dark uppercase mb-2">
+              <DialogPrimitive.Title className="pr-10 text-base sm:text-lg font-bold text-dark uppercase mb-3 leading-snug">
                 {title}
               </DialogPrimitive.Title>
             )}

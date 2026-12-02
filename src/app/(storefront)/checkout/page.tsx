@@ -243,7 +243,7 @@ export default function CheckoutPage() {
   // Regenerate idempotency key when checkout inputs meaningfully change
   React.useEffect(() => {
     idempotencyKeyRef.current = generateIdempotencyKey();
-  }, [selectedAddressUuid, shippingMethod, paymentMethod, items.length]);
+  }, [buildShippingPayload, shippingMethod, paymentMethod, orderNotes, items.length]);
 
   const displaySubtotal = preview ? preview.subtotal : fallbackSubtotal;
   const displayDiscount = preview ? preview.discount_total : fallbackDiscount;

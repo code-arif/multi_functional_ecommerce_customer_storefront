@@ -80,11 +80,12 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
         onClose={onClose}
         onOpenChange={(val) => !val && onClose()}
         title={`Order Tracking & Multi-Vendor Details — #${order.id}`}
-        maxWidth="max-w-4xl"
+        maxWidth="max-w-5xl"
+        className="p-4 sm:p-6 md:p-8"
       >
-      <div className="space-y-6 text-xs max-h-[75vh] overflow-y-auto pr-1">
+      <div className="space-y-5 text-xs max-h-[78vh] overflow-y-auto pr-1">
         {/* 1. Order Summary Header Ribbon */}
-        <div className="p-4 bg-surface-gray border border-surface-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-3.5 sm:p-4 bg-gradient-to-r from-surface-gray to-surface border border-surface-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-base font-black text-dark">#{order.id}</span>
