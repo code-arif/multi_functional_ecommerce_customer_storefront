@@ -47,7 +47,7 @@ export const AccountFollowedStoresTab: React.FC = () => {
     const confirmed = await confirmAlert({
       title: `Unfollow ${vendor.name}?`,
       text: 'You will stop receiving follower updates and exclusive store vouchers.',
-      confirmButtonText: 'Yes, Unfollow',
+      confirmText: 'Yes, Unfollow',
       icon: 'warning',
     });
 

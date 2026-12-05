@@ -197,7 +197,7 @@ export const useCartStore = create<CartState>()(
             quantity,
             unitPrice,
             subtotal: quantity * unitPrice,
-            maxQuantity: variation?.stock ?? product.stock,
+            maxQuantity: variation?.stock ?? product.stockQuantity,
             isAvailable: true,
           };
           set({ items: [...prevItems, newItem], syncError: null });

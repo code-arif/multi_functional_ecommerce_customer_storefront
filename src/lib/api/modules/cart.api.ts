@@ -16,6 +16,7 @@ export interface CartProductDto {
   slug: string;
   sku: string;
   image: string | null;
+  description?: string | null;
   price: number;
   old_price?: number | null;
   stock_quantity?: number;
@@ -156,8 +157,9 @@ export function mapCartItemDtoToCartItem(dto: CartItemDto): CartItem {
     rating: 0,
     reviewCount: 0,
     inStock: dto.is_available !== false,
-    stock: Number(dto.max_quantity ?? dto.product?.stock_quantity ?? 100),
+    stockQuantity: Number(dto.max_quantity ?? dto.product?.stock_quantity ?? 100),
     images: [image],
+    description: dto.product?.description ?? '',
     category: '',
     categorySlug: '',
     vendor: fallbackVendor,

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Product } from '@/types';
 import { useCartStore } from '@/store/cart-store';
 import { useUIStore } from '@/store/ui-store';
+import { useQuickViewStore } from '@/store/quickview-store';
 import { formatPrice, cn } from '@/lib/utils';
 import {
   Star,
@@ -31,7 +32,7 @@ export const FlashSaleProductCard: React.FC<FlashSaleProductCardProps> = ({
 }) => {
   const addItem = useCartStore((state) => state.addItem);
   const openMiniCart = useUIStore((state) => state.setMiniCartOpen);
-  const openQuickView = useUIStore((state) => state.openQuickView);
+  const openQuickView = useQuickViewStore((state) => state.openQuickView);
   const [isAdding, setIsAdding] = React.useState(false);
 
   // Compute discount and old price if not explicitly set

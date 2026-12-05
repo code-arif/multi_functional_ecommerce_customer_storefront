@@ -84,7 +84,7 @@ export const NavigationBar: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isHomePage, isSticky, setCategoryMenuOpen]);
 
-  const getCategoryIcon = (slug: string, icon?: string) => {
+  const getCategoryIcon = (slug: string, icon?: string | null) => {
     const key = (icon || slug || '').toLowerCase();
     if (key.includes('laptop') || key.includes('computer') || key.includes('desktop')) {
       return <Laptop size={15} />;
