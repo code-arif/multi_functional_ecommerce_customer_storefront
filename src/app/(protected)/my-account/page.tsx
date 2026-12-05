@@ -29,6 +29,7 @@ import {
   Printer,
   ShieldCheck,
   Heart,
+  CreditCard,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { Modal } from '@/components/ui';
@@ -50,6 +51,11 @@ import { useWishlistStore } from '@/store/wishlist-store';
 import { useAuthStore } from '@/store/auth-store';
 import { ApiError } from '@/lib/api/client';
 import { ordersApi, mapBackendOrderToMarketplaceOrder } from '@/lib/api/modules/orders.api';
+import {
+  loadOnlineGatewayCodes,
+  redirectToHostedCheckout,
+  startHostedPayment,
+} from '@/lib/payments/hosted-payment';
 
 interface OrderHistoryItem {
   id: string;
@@ -181,6 +187,14 @@ function MyAccountContent() {
   const [selectedOrderForTracking, setSelectedOrderForTracking] = React.useState<MarketplaceOrder | null>(null);
   const [returnTarget, setReturnTarget] = React.useState<{ order: MarketplaceOrder; pkg: OrderPackage } | null>(null);
   const [selectedOrderForInvoice, setSelectedOrderForInvoice] = React.useState<MarketplaceOrder | null>(null);
+  const [payingOrderNumber, setPayingOrderNumber] = React.useState<string | null>(null);
+  const [onlineGatewayCodes, setOnlineGatewayCodes] = React.useState<Set<string>>(new Set());
+
+  // Gateway codes that must be finished on the provider's page, so an unpaid
+  // order on one of them can be resumed from the order list.
+  React.useEffect(() => {
+    loadOnlineGatewayCodes().then(setOnlineGatewayCodes);
+  }, []);
 
   const loadCustomerOrders = React.useCallback(async () => {
     if (!authToken) return;
@@ -229,6 +243,36 @@ function MyAccountContent() {
       loadCustomerOrders();
     } catch (e: unknown) {
       notifyAlert({ title: 'Unable to Cancel', text: e instanceof Error ? e.message : 'Request failed.', icon: 'error' });
+    }
+  };
+
+  // An unpaid hosted-gateway order can be resumed: the backend reuses the live
+  // provider session rather than creating a second payment for the order.
+  const handlePayNow = async (
+    order: MarketplaceOrder & { uuid?: string; paymentMethodRaw?: string }
+  ) => {
+    if (!authToken || !order.uuid || !order.paymentMethodRaw) return;
+
+    setPayingOrderNumber(order.id);
+    try {
+      const attempt = await startHostedPayment(
+        authToken,
+        { uuid: order.uuid, order_number: order.id },
+        order.paymentMethodRaw
+      );
+
+      if (attempt.redirectUrl) {
+        redirectToHostedCheckout(attempt.redirectUrl);
+        return;
+      }
+
+      notifyAlert({
+        title: 'Payment Could Not Start',
+        text: attempt.error || 'Please try again in a moment.',
+        icon: 'error',
+      });
+    } finally {
+      setPayingOrderNumber(null);
     }
   };
 
@@ -957,6 +1001,30 @@ function MyAccountContent() {
                                 {formatPrice(order.grandTotal)}
                               </td>
                               <td className="p-3 text-center whitespace-nowrap space-x-1.5">
+                                {(order as { paymentStatusRaw?: string }).paymentStatusRaw === 'pending' &&
+                                  onlineGatewayCodes.has(
+                                    (order as { paymentMethodRaw?: string }).paymentMethodRaw || ''
+                                  ) && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handlePayNow(
+                                          order as MarketplaceOrder & {
+                                            uuid?: string;
+                                            paymentMethodRaw?: string;
+                                          }
+                                        )
+                                      }
+                                      disabled={payingOrderNumber === order.id}
+                                      className="sqr-btn !px-3 !py-1 text-[10px] inline-flex items-center gap-1.5 shadow-2xs disabled:opacity-60"
+                                      title="Resume the online payment for this order"
+                                    >
+                                      <CreditCard size={12} />
+                                      <span>
+                                        {payingOrderNumber === order.id ? 'Starting…' : 'Pay Now'}
+                                      </span>
+                                    </button>
+                                  )}
                                 <button
                                   type="button"
                                   onClick={() => handleOpenTracking(order)}

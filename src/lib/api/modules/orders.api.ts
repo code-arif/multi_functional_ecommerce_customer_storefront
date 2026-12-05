@@ -120,6 +120,10 @@ export function mapBackendOrderToMarketplaceOrder(dto: BackendOrderDto): Marketp
   rawStatus: string;
   statusLabel: string;
   canBeCancelled: boolean;
+  /** Backend order uuid, needed to resume a payment that has not completed. */
+  uuid: string;
+  paymentMethodRaw: string;
+  paymentStatusRaw: string;
 } {
   const pkgStatus = mapStatusToPackageStatus(dto.status);
   const stepIndex = mapStepIndex(dto.status);
@@ -216,7 +220,12 @@ export function mapBackendOrderToMarketplaceOrder(dto: BackendOrderDto): Marketp
       zipCode: dto.shipping_address?.postal_code || '',
     },
     paymentMethod: dto.payment_method === 'cod' ? 'Cash on Delivery (COD)' : dto.payment_method.toUpperCase(),
-    paymentStatus: dto.payment_status === 'paid' ? 'Paid' : 'Pending Cash on Delivery',
+    paymentStatus:
+      dto.payment_status === 'paid'
+        ? 'Paid'
+        : dto.payment_method === 'cod'
+        ? 'Pending Cash on Delivery'
+        : 'Pending Payment',
     packages: mappedPackages,
     subtotal: Number(dto.subtotal),
     totalDiscount: Number(dto.discount_amount || 0),
@@ -225,6 +234,9 @@ export function mapBackendOrderToMarketplaceOrder(dto: BackendOrderDto): Marketp
     rawStatus: dto.status,
     statusLabel: dto.status_label || dto.status.replace(/_/g, ' '),
     canBeCancelled: Boolean(dto.can_be_customer_cancelled),
+    uuid: dto.uuid,
+    paymentMethodRaw: dto.payment_method,
+    paymentStatusRaw: dto.payment_status,
   };
 }
 

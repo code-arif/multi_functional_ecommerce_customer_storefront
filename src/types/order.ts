@@ -61,7 +61,7 @@ export interface MarketplaceOrder {
     zipCode: string;
   };
   paymentMethod: string;
-  paymentStatus: 'Paid' | 'Pending Cash on Delivery';
+  paymentStatus: 'Paid' | 'Pending Cash on Delivery' | 'Pending Payment';
   packages: OrderPackage[];
   subtotal: number;
   totalDiscount: number;
