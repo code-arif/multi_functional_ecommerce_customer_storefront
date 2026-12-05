@@ -13,6 +13,7 @@ import {
   CheckoutPreviewDto,
   CustomerAddressDto,
 } from '@/lib/api/modules/checkout.api';
+import { redirectToHostedCheckout, startHostedPayment } from '@/lib/payments/hosted-payment';
 import {
   PaymentDetails,
   PaymentGatewayType,
@@ -359,15 +360,51 @@ export default function CheckoutPage() {
       const primaryOrder = placedOrders[0];
       const computedOrderTotal = placedOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
 
+      idempotencyKeyRef.current = generateIdempotencyKey();
+      await hydrateCart(true);
+
+      // Hosted gateways (SSLCommerz, cards) collect on the provider's own page, so
+      // the orders are created first and every order in the group starts its own
+      // provider session. One browser can only follow one redirect, so the first
+      // payable order is opened now and the rest are listed on the return page.
+      if (selectedGatewayObj.requires_online_action && placedOrders.length > 0) {
+        const attempts = await Promise.all(
+          placedOrders.map((order) => startHostedPayment(token, order, selectedGatewayObj.code))
+        );
+
+        const payable = attempts.filter((attempt) => attempt.redirectUrl);
+        const notStarted = attempts.filter((attempt) => !attempt.redirectUrl);
+
+        if (notStarted.length > 0) {
+          const detail = notStarted
+            .map((attempt) => `${attempt.orderNumber}: ${attempt.error}`)
+            .join(' ');
+
+          await Swal.fire({
+            icon: 'warning',
+            title:
+              payable.length > 0
+                ? 'Some payments could not be started'
+                : 'Order placed, payment not started',
+            text: `${detail} The ${
+              notStarted.length === 1 ? 'order is' : 'orders are'
+            } saved${payable.length > 0 ? '.' : ' — you can pay from My Account.'}`,
+            confirmButtonColor: '#d8373e',
+          });
+        }
+
+        if (payable.length > 0) {
+          redirectToHostedCheckout(payable[0].redirectUrl as string);
+          return;
+        }
+      }
+
       setOrderComplete({
         orders: placedOrders,
         groupId: response.data?.group_id || primaryOrder?.group_id || '',
         paymentMethodName: selectedGatewayObj.name,
         total: computedOrderTotal || displayGrandTotal,
       });
-
-      idempotencyKeyRef.current = generateIdempotencyKey();
-      await hydrateCart(true);
     } catch (error: unknown) {
       const msg =
         error instanceof Error ? error.message : 'Unable to place your order. Please try again.';
