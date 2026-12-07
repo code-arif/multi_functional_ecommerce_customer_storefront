@@ -315,6 +315,7 @@ export function mapProductDetailToProduct(data: ProductDetailPayload): Product {
 
   return {
     id: data.uuid || String(data.id),
+    uuid: data.uuid,
     title: data.name,
     slug: data.slug,
     sku: data.sku || '',

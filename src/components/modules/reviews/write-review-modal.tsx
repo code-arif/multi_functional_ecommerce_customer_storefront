@@ -5,7 +5,9 @@ import Image from 'next/image';
 import { Product } from '@/types';
 import { Modal } from '@/components/ui';
 import { CustomerReview, ReviewMediaItem } from '@/types/review';
-import { useReviewsStore } from '@/store/reviews-store';
+import { useAuthStore } from '@/store/auth-store';
+import { reviewApi, mapReviewDto } from '@/lib/api/modules/review.api';
+import { ApiError } from '@/lib/api/client';
 import { notifyAlert } from '@/lib/sweetalert';
 import {
   Star,
@@ -24,6 +26,9 @@ interface WriteReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   product: Product;
+  /** The delivered order this review belongs to; required by the backend. */
+  orderUuid: string;
+  orderNumber?: string;
   onSuccess?: (createdReview: CustomerReview) => void;
 }
 
@@ -37,9 +42,12 @@ export const WriteReviewModal: React.FC<WriteReviewModalProps> = ({
   isOpen,
   onClose,
   product,
+  orderUuid,
+  orderNumber,
   onSuccess,
 }) => {
-  const addReview = useReviewsStore((state) => state.addReview);
+  const token = useAuthStore((state) => state.token);
+  const authUser = useAuthStore((state) => state.user);
 
   // Form State
   const [rating, setRating] = React.useState<number>(5);
@@ -56,8 +64,6 @@ export const WriteReviewModal: React.FC<WriteReviewModalProps> = ({
 
   const [title, setTitle] = React.useState<string>('');
   const [comment, setComment] = React.useState<string>('');
-  const [userName, setUserName] = React.useState<string>('Alex Thorne');
-  const [userEmail, setUserEmail] = React.useState<string>('alex.thorne@example.com');
   const [uploadedMedia, setUploadedMedia] = React.useState<ReviewMediaItem[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
 
@@ -117,13 +123,22 @@ export const WriteReviewModal: React.FC<WriteReviewModalProps> = ({
     setUploadedMedia((prev) => prev.filter((m) => m.id !== id));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!userName.trim() || !comment.trim()) {
+    if (!comment.trim()) {
       notifyAlert({
         title: 'Missing Fields',
-        text: 'Please provide your name and a brief review message.',
+        text: 'Please write a brief review message.',
+        icon: 'warning',
+      });
+      return;
+    }
+
+    if (!token) {
+      notifyAlert({
+        title: 'Sign in required',
+        text: 'Please sign in to review a product you have received.',
         icon: 'warning',
       });
       return;
@@ -131,38 +146,40 @@ export const WriteReviewModal: React.FC<WriteReviewModalProps> = ({
 
     setIsSubmitting(true);
 
-    const created = addReview({
-      productId: product.id,
-      vendorId: product.vendor.id,
-      userName: userName.trim(),
-      userAvatar: '',
-      isVerifiedPurchase: true,
-      rating,
-      subRatings: {
-        quality: qualityRating,
-        service: serviceRating,
-        delivery: deliveryRating,
-      },
-      variantPurchased: selectedVariant || undefined,
-      title: title.trim() || undefined,
-      comment: comment.trim(),
-      media: uploadedMedia.length > 0 ? uploadedMedia : undefined,
-    });
+    try {
+      const res = await reviewApi.create(token, {
+        product_uuid: product.uuid ?? product.id,
+        order_uuid: orderUuid,
+        rating,
+        title: title.trim() || undefined,
+        body: comment.trim(),
+      });
 
-    setIsSubmitting(false);
+      const created = mapReviewDto(res.data);
 
-    notifyAlert({
-      title: 'Review Published Successfully!',
-      text: 'Thank you for your feedback! Your verified review is now live on the store.',
-      icon: 'success',
-      timer: 3000,
-    });
+      notifyAlert({
+        title: 'Review Submitted',
+        text: res.data.is_verified_purchase
+          ? 'Thank you! Your verified purchase review is awaiting moderation.'
+          : 'Thank you! Your review is awaiting moderation.',
+        icon: 'success',
+        timer: 3000,
+      });
 
-    if (onSuccess) {
-      onSuccess(created);
+      onSuccess?.(created);
+      onClose();
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.errors
+            ? Object.values(error.errors)[0]?.[0] ?? error.message
+            : error.message
+          : 'Something went wrong. Please try again.';
+
+      notifyAlert({ title: 'Review not submitted', text: message, icon: 'error' });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    onClose();
   };
 
   return (
@@ -198,7 +215,9 @@ export const WriteReviewModal: React.FC<WriteReviewModalProps> = ({
               <span>•</span>
               <span className="text-emerald-700 font-semibold flex items-center gap-0.5">
                 <ShieldCheck size={12} />
-                <span>Verified Buyer</span>
+                <span>
+                  Verified purchase{orderNumber ? ` · Order ${orderNumber}` : ''}
+                </span>
               </span>
             </div>
           </div>
@@ -440,32 +459,17 @@ export const WriteReviewModal: React.FC<WriteReviewModalProps> = ({
           )}
         </div>
 
-        {/* 6. Reviewer Identity */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-surface-border pt-4">
-          <div>
-            <label className="block font-bold uppercase text-[10px] text-dark-light mb-1">
-              Your Full Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={userName}
-              onChange={(e) => setUserName(e.target.value)}
-              className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface text-xs"
-            />
-          </div>
-
-          <div>
-            <label className="block font-bold uppercase text-[10px] text-dark-light mb-1">
-              Your Email Address *
-            </label>
-            <input
-              type="email"
-              required
-              value={userEmail}
-              onChange={(e) => setUserEmail(e.target.value)}
-              className="w-full h-9 px-3 border border-surface-border focus:border-primary focus:outline-none bg-surface text-xs"
-            />
+        {/* 6. Published under the signed-in account, attached to the delivered order */}
+        <div className="p-3 bg-emerald-50 border border-emerald-200 flex items-start gap-2">
+          <ShieldCheck size={16} className="text-emerald-600 mt-0.5 shrink-0" />
+          <div className="space-y-0.5">
+            <p className="font-bold text-[11px] text-emerald-800">
+              This review will be marked as a Verified Purchase
+            </p>
+            <p className="text-[11px] text-emerald-700">
+              {authUser?.name ? `Published as ${authUser.name}. ` : ''}
+              It is linked to your delivered order, which is what earns the verified badge.
+            </p>
           </div>
         </div>
 

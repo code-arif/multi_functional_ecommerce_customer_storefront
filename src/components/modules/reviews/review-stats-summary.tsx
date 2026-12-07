@@ -12,6 +12,9 @@ interface ReviewStatsSummaryProps {
   onWriteReview: () => void;
   activeStarFilter?: number | null;
   onFilterByStar?: (star: number | null) => void;
+  /** Only customers who received the product may review it. */
+  canWriteReview?: boolean;
+  writeBlockedReason?: string;
 }
 
 export const ReviewStatsSummary: React.FC<ReviewStatsSummaryProps> = ({
@@ -20,6 +23,8 @@ export const ReviewStatsSummary: React.FC<ReviewStatsSummaryProps> = ({
   onWriteReview,
   activeStarFilter,
   onFilterByStar,
+  canWriteReview = true,
+  writeBlockedReason,
 }) => {
   const starsList: (1 | 2 | 3 | 4 | 5)[] = [5, 4, 3, 2, 1];
 
@@ -133,11 +138,19 @@ export const ReviewStatsSummary: React.FC<ReviewStatsSummaryProps> = ({
           <button
             type="button"
             onClick={onWriteReview}
-            className="sqr-btn !py-2 !px-4 text-xs flex items-center gap-1.5 w-full justify-center shadow-xs"
+            disabled={!canWriteReview}
+            title={!canWriteReview ? writeBlockedReason : undefined}
+            className="sqr-btn !py-2 !px-4 text-xs flex items-center gap-1.5 w-full justify-center shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Edit3 size={14} />
             <span>Write a Review</span>
           </button>
+
+          {!canWriteReview && writeBlockedReason && (
+            <p className="text-[10px] text-dark-light text-center leading-snug">
+              {writeBlockedReason}
+            </p>
+          )}
         </div>
       </div>
     </div>

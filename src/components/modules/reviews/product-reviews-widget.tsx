@@ -2,8 +2,11 @@
 
 import * as React from 'react';
 import { Product } from '@/types';
-import { CustomerReview, ReviewMediaItem } from '@/types/review';
+import { CustomerReview, ReviewMediaItem, ReviewStats } from '@/types/review';
 import { useReviewsStore } from '@/store/reviews-store';
+import { useAuthStore } from '@/store/auth-store';
+import { reviewApi, mapReviewDto, mapReviewStatsDto } from '@/lib/api/modules/review.api';
+import { ordersApi } from '@/lib/api/modules/orders.api';
 import { ReviewStatsSummary } from './review-stats-summary';
 import { ReviewMediaGallery } from './review-media-gallery';
 import { ReviewFilterBar, ReviewFilterType, ReviewSortType } from './review-filter-bar';
@@ -31,18 +34,106 @@ export const ProductReviewsWidget: React.FC<ProductReviewsWidgetProps> = ({ prod
 
   const getReviewsForProduct = useReviewsStore((state) => state.getReviewsForProduct);
   const getReviewStats = useReviewsStore((state) => state.getReviewStats);
+  const token = useAuthStore((state) => state.token);
+
+  // Live reviews from the API; the seeded store is only a fallback for previews
+  // (e.g. no backend running), so real data always wins when it exists.
+  const [apiReviews, setApiReviews] = React.useState<CustomerReview[] | null>(null);
+  const [apiStats, setApiStats] = React.useState<ReviewStats | null>(null);
+
+  // A review may only be written against a delivered order that contains this product.
+  const [reviewableOrder, setReviewableOrder] = React.useState<{
+    uuid: string;
+    orderNumber: string;
+  } | null>(null);
+  const [eligibilityResolved, setEligibilityResolved] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
-  const reviews = React.useMemo(() => {
-    return getReviewsForProduct(product.id);
-  }, [product.id, getReviewsForProduct]);
+  React.useEffect(() => {
+    if (!product.slug) return;
+    let cancelled = false;
 
-  const stats = React.useMemo(() => {
-    return getReviewStats(product.id);
-  }, [product.id, getReviewStats]);
+    reviewApi
+      .list(product.slug, { per_page: 50 })
+      .then((res) => {
+        if (!cancelled) setApiReviews((res.data ?? []).map(mapReviewDto));
+      })
+      .catch(() => {
+        /* fall back to the seeded store */
+      });
+
+    reviewApi
+      .stats(product.slug)
+      .then((res) => {
+        if (!cancelled && res?.data) setApiStats(mapReviewStatsDto(res.data));
+      })
+      .catch(() => {
+        /* fall back to the seeded store */
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [product.slug]);
+
+  React.useEffect(() => {
+    if (!token) {
+      setReviewableOrder(null);
+      setEligibilityResolved(true);
+      return;
+    }
+
+    let cancelled = false;
+    setEligibilityResolved(false);
+
+    ordersApi
+      .list(token)
+      .then((res) => {
+        if (cancelled) return;
+
+        const sku = product.sku?.trim().toLowerCase();
+        const match = (res.data ?? []).find(
+          (order) =>
+            order.status === 'delivered' &&
+            (order.items ?? []).some((item) => {
+              const itemSku = (item.product_sku ?? '').trim().toLowerCase();
+              return (
+                (sku && itemSku === sku) ||
+                String(item.product_id) === String(product.id) ||
+                item.product_name === product.title
+              );
+            })
+        );
+
+        setReviewableOrder(match ? { uuid: match.uuid, orderNumber: match.order_number } : null);
+      })
+      .catch(() => {
+        if (!cancelled) setReviewableOrder(null);
+      })
+      .finally(() => {
+        if (!cancelled) setEligibilityResolved(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, product.slug, product.sku, product.id, product.title]);
+
+  const storeReviews = React.useMemo(() => getReviewsForProduct(product.id), [product.id, getReviewsForProduct]);
+  const storeStats = React.useMemo(() => getReviewStats(product.id), [product.id, getReviewStats]);
+
+  const reviews = apiReviews ?? storeReviews;
+  const stats = apiStats ?? storeStats;
+
+  const canWriteReview = Boolean(token) && Boolean(reviewableOrder);
+  const writeBlockedReason = !token
+    ? 'Sign in to review products you have received.'
+    : eligibilityResolved
+      ? 'Only customers with a delivered order for this product can review it.'
+      : undefined;
 
   // Flatten media list for lightbox previous/next navigation
   const allMediaList = React.useMemo(() => {
@@ -117,9 +208,13 @@ export const ProductReviewsWidget: React.FC<ProductReviewsWidgetProps> = ({ prod
       <ReviewStatsSummary
         stats={stats}
         productTitle={product.title}
-        onWriteReview={() => setIsWriteModalOpen(true)}
+        onWriteReview={() => {
+          if (canWriteReview) setIsWriteModalOpen(true);
+        }}
         activeStarFilter={activeStarNumber}
         onFilterByStar={handleStarFilterFromSummary}
+        canWriteReview={canWriteReview}
+        writeBlockedReason={writeBlockedReason}
       />
 
       {/* 2. Customer Uploaded Photos & Videos Strip */}
@@ -188,7 +283,10 @@ export const ProductReviewsWidget: React.FC<ProductReviewsWidgetProps> = ({ prod
         isOpen={isWriteModalOpen}
         onClose={() => setIsWriteModalOpen(false)}
         product={product}
-        onSuccess={() => {
+        orderUuid={reviewableOrder?.uuid ?? ''}
+        orderNumber={reviewableOrder?.orderNumber}
+        onSuccess={(created) => {
+          setApiReviews((prev) => (prev ? [created, ...prev] : [created]));
           setCurrentFilter('all');
           setCurrentSort('newest');
         }}

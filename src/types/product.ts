@@ -36,6 +36,8 @@ export interface ProductVideoMedia {
 
 export interface Product {
   id: string;
+  /** Backend uuid, required when submitting records (reviews, questions). */
+  uuid?: string;
   title: string;
   slug: string;
   sku: string;

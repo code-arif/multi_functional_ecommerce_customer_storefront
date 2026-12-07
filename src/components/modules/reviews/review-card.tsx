@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useReviewsStore } from '@/store/reviews-store';
+import { useAuthStore } from '@/store/auth-store';
+import { reviewApi } from '@/lib/api/modules/review.api';
 
 interface ReviewCardProps {
   review: CustomerReview;
@@ -26,6 +28,11 @@ interface ReviewCardProps {
 
 export const ReviewCard: React.FC<ReviewCardProps> = ({ review, onOpenLightbox }) => {
   const voteReview = useReviewsStore((state) => state.voteReview);
+  const token = useAuthStore((state) => state.token);
+
+  // Live reviews are API records, so keep the vote count local after the call.
+  const [helpfulCount, setHelpfulCount] = React.useState<number>(review.helpfulVotes);
+  const [hasVoted, setHasVoted] = React.useState<boolean>(review.userVoted === 'helpful');
 
   // Generate deterministic pastel color for user initials
   const initials = review.userName
@@ -35,8 +42,19 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ review, onOpenLightbox }
     .substring(0, 2)
     .toUpperCase();
 
-  const handleVote = (type: 'helpful' | 'unhelpful') => {
-    voteReview(review.id, type);
+  const handleVote = async (type: 'helpful' | 'unhelpful') => {
+    if (!token) {
+      voteReview(review.id, type);
+      return;
+    }
+
+    try {
+      const res = await reviewApi.vote(review.id, type === 'helpful', token);
+      setHasVoted(type === 'helpful' && res.data.action !== 'unvoted');
+      setHelpfulCount(Number(res.data.count ?? helpfulCount));
+    } catch {
+      /* a failed vote must not break the list */
+    }
   };
 
   return (
@@ -54,7 +72,10 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ review, onOpenLightbox }
               <span className="font-bold text-xs text-dark">{review.userName}</span>
 
               {review.isVerifiedPurchase && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-2xs">
+                <span
+                  title="This customer bought this product and the order was delivered"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-2xs"
+                >
                   <ShieldCheck size={11} className="text-emerald-600" />
                   <span>Verified Purchase</span>
                 </span>
@@ -167,14 +188,14 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ review, onOpenLightbox }
             onClick={() => handleVote('helpful')}
             className={cn(
               'px-2.5 py-1 text-[11px] font-semibold border rounded-2xs flex items-center gap-1.5 transition-colors',
-              review.userVoted === 'helpful'
+              hasVoted
                 ? 'bg-primary text-white border-primary shadow-2xs'
                 : 'hover:bg-surface-gray border-surface-border text-dark-muted'
             )}
             title="Mark as helpful"
           >
-            <ThumbsUp size={12} className={cn(review.userVoted === 'helpful' && 'fill-white')} />
-            <span>Helpful ({review.helpfulVotes})</span>
+            <ThumbsUp size={12} className={cn(hasVoted && 'fill-white')} />
+            <span>Helpful ({helpfulCount})</span>
           </button>
 
           <button
