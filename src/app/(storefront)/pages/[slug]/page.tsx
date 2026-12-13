@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronRight, Home, FileText, ArrowLeft } from 'lucide-react';
 import { cmsApi, CmsPageItem } from '@/lib/api/modules/cms.api';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 
 export default function DynamicCmsPage() {
   const params = useParams<{ slug: string }>();
@@ -93,7 +94,7 @@ export default function DynamicCmsPage() {
             </header>
             <div
               className="prose prose-sm max-w-none text-text-main leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: page.content || '' }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(page.content) }}
             />
           </article>
         )}

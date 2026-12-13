@@ -6,6 +6,7 @@ import { Product } from '@/types';
 import { cn } from '@/lib/utils';
 import { ProductReviewsWidget } from '@/components/modules/reviews';
 import { useReviewsStore } from '@/store/reviews-store';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 
 export interface ProductTabsSectionProps {
   product: Product;
@@ -104,7 +105,7 @@ const ProductTabsContent: React.FC<ProductTabsSectionProps> = ({ product }) => {
             ) : hasHtmlDescription ? (
               <div
                 className="space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2"
-                dangerouslySetInnerHTML={{ __html: product.description }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.description) }}
               />
             ) : (
               <p className="whitespace-pre-line">{product.description}</p>
